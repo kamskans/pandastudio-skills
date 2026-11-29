@@ -62,6 +62,48 @@ Shorter films drop beats, never the grammar:
 
 ---
 
+## "Make the app come together in 3D" (a promo from the user's screenshots)
+
+A common brief: the user attaches screenshots of their app and asks for the
+pieces to fly in and align in 3D. The assembly is the **reveal beat**, not the
+film. A film that is only layers assembling, then a logo, reads as a nice
+effect, not a promo. Wrap it in the beats; for 20-25 s:
+
+| Time (22 s) | Beat | What is on screen |
+|---|---|---|
+| 0-2 s | Claim hook | The product's promise in big type, readable on frame 0 (`LF.reveal`). Never open on dim, unreadable cards. |
+| 2-8 s | Assemble + first action | The first screen breaks into its real parts and docks into place, then the user's first action happens on it (the prompt types, a button presses). A 2-4 word line names the step ("Describe it."). |
+| 8-15 s | The product doing its job | The core action, working: for an AI or agent product, the chat or agent panel sends the request and the results land (captions appear, clips cut, the timeline fills). A line names it ("PandaStudio edits it."). |
+| 15-19 s | Feature list | 3-4 words, one at a time ("Cut. Caption. Zoom. Export."), and on each word the UI part it names lifts toward the camera (`LF.popout`, `LF.callout`). |
+| 19-22 s | End card | Mark + wordmark + tagline. 3 s at most at this length. |
+
+Rules from comparing agent-made promos side by side:
+- **Show the selling point.** If the product's pitch is "the AI does it", the
+  AI doing it must be on screen. A static editor after "Make a promo" is typed
+  is the miss. No screenshot of that panel attached: build it in HTML from the
+  app's real UI (`LF.appWindow` content) or ask for one screenshot.
+- **Clean the screenshots first:** crop the OS menu bar; remove trial banners
+  ("Free exports used up", watermark notices), onboarding checklists and
+  community cards. Say what you removed.
+- **No empty product.** A preview, canvas or feed area that is blank, grey or
+  a placeholder in the screenshot gets a real frame (the user's footage, a
+  frame from `project.render-frame`, real content from the screenshot); never
+  ship the app with an empty hero area.
+- **Layers are objects, not paper.** Each lifted part gets a few px of edge
+  thickness, a soft contact shadow on the layer behind it, and one light sweep
+  across the glass as it lands; far layers blurred (`LF.depth`).
+- **Readable when read.** While a line or callout names a UI part, that part
+  is at least 60% of the frame width or lifted toward the camera; type in the
+  UI is never the only carrier of meaning.
+- **No dead frames between scenes.** Every frame has the product or a line on
+  it: check the render sheet for near-empty frames at the seams (a layer seen
+  edge-on, a dimmed hand-off, a fade to the ground) and overlap the scenes so
+  the next one is arriving as the last one leaves.
+- **End card under 15% of the film,** with nothing cut off at the frame edge
+  and the mark never over a window.
+
+---
+
 ## The motion grammar (every beat, every film)
 
 1. **Word-by-word blur reveals with ghost text.** Lines arrive one word at a
@@ -208,3 +250,10 @@ Report the checks you ran and what you fixed. "It renders" is not the bar.
 - Hard cuts or crossfades mid-chapter; a camera that stops.
 - Sounds scattered on a grid instead of on events; stacked swooshes.
 - Invented numbers, reviews, customer logos or screens.
+- A promo that is only the UI assembling: no claim, no product doing its job,
+  no feature beat (see "Make the app come together in 3D").
+- An AI product's promo where the AI is never seen working.
+- A blank or grey preview / canvas in the hero screen.
+- Paper-thin screenshot layers with no edge, shadow or light.
+- A frame 0 nobody can read; near-empty frames at scene seams; an end card
+  held past 15% of the film.
