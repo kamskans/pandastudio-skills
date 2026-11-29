@@ -20,29 +20,64 @@ repetitive over that length.
 > under a voice there's no opening hit and no riser. This page is the manual,
 > full-control path.
 
-## The method: one timeline, not "sync music to video"
+## The method: tempo first, then the picture on its beats
 
-Do not pick a track and then try to cut to it. Write one timeline and put both
-the picture and the sound on it:
+Do not pick a track and then try to cut to it, and do not animate first and
+lay a groove over the finished timings: the cuts then fall between beats and
+the music feels loose (a 22 s promo built that way had 29 of 34 hits off the
+beat, the logo 200 ms late). Write one timeline, and let the beat grid set it:
 
-1. **Write the timeline table first.** Every scene and key moment with an exact
-   time: `wipe 2.4`, `slam 3.0`, `price 3.52`, `features 4.8` (then every
-   1.3 s), `logo 12.95`. These become the score's `cues`. In the HTML
-   composition, define the same numbers once (`const CUES = {...}`) and drive
-   the GSAP timeline from them, so picture and sound read the same values.
-2. **Pick the tempo to fit the edit.** Where there's a steady groove, choose
-   the BPM so every cut lands on a beat: `beat = cut spacing / 2` (or `/ 4`).
-   Features every 1.3 s means beat = 0.65 s = **92.3 BPM** with
-   `chordBeats: 2`, so each feature gets one chord and every cut is a downbeat.
-   BPM = 60 / beat.
-3. **Place sounds on cues, never on a grid.** The slam gets `boom + kick +
-   snare`; each cut gets a `whoosh` 0.12 s before it; typed letters get
-   `tick`s at the letter times; popping elements get `pop`s; logo letters get
-   `tick`s as they land.
-4. **Render, place, check.** `media.compose-soundtrack`, then
-   `project.add-audio --startMs=0` with the returned `durationMs`. Moving a
-   moment later? Change its cue and call again: every sound on that cue moves
-   with it.
+1. **Pick the tempo before you time anything.** 90-110 BPM suits most promos
+   (one beat = 0.55-0.65 s, a bar = 2.2-2.6 s). `media.beat-grid --duration=22
+   --bpm=100` lists its beats and bar lines.
+2. **Time the picture on the grid.** Cuts and chapter changes on bar lines;
+   landings, feature words, clicks and the logo on beats (a word every beat,
+   or every two). In the HTML composition, define the times once
+   (`const CUES = {...}`, from the beat list) and drive the GSAP timeline from
+   them. A moment that has to sit off the grid (a typed line) is fine as
+   sound effects; the moments the music answers must be on beats.
+   Already have a timed edit? Pass its moments as `cues` to
+   `media.beat-grid` without `bpm`: it ranks the tempos that put the most of
+   them on a beat, and for a tempo it says which beat each sits nearest.
+3. **Name those moments as `cues` and make the music answer them** with
+   `accents` (below): a `change` on each cut so the chords move with the
+   picture, a `hit` on the big landing, a `stab` on each feature word, a
+   `chime` as a part locks in, a `rise` into the logo, a `stop` before a slam.
+4. **Put sound effects on the same cues**: a `whoosh` 0.12 s before a cut,
+   `tick`s at typed letters, `pop`s on cards, `click` on clicks.
+5. **Render, read `grid`, fix, place.** The result's `grid` lists every cue,
+   accent and impact with its miss from the beat (`offMs`); any warning
+   "picture moments miss the beat" is a fix to make (move the moment in the
+   picture, or retime to the `suggestion` tempo), not something to hand over.
+   Then `project.add-audio --startMs=0` with the returned `durationMs`.
+
+## The beat grid
+
+A section lays a beat grid from its downbeat. **Sections at the same bpm share
+one grid**: a section that starts after another at the same tempo carries its
+bars on, so a section beginning at 2.5 s in a 120 BPM film still has its bar
+lines at 4.0, 6.0, ... and its first chord plays from 2.5 to 4.0. A tempo
+change, or `downbeat` on the section, starts a new grid. Starting a section
+mid-bar leaves the previous chord a short stub before it (a warning says so):
+start sections on bar lines.
+
+## Accents: the music answers the picture
+
+`accents: [{ "at": "cut2", "kind": "hit" }, ...]` puts the moment into the
+music itself, in key, in the chord playing there (not a sound effect laid on
+top):
+
+| kind | What plays | Use it on |
+|---|---|---|
+| `change` | The chord progression moves on at this moment | Every cut / scene change |
+| `hit` | Kick + impact + the chord's root in the bass + the chord swelling | The biggest landing, the cut into the main section |
+| `stab` | A short chord hit (keys + pluck + kick) | Each feature word, each count-up step, a button press |
+| `chime` | Bell tones from the chord, high, ringing out | A part locking into place, a success state, the logo glint |
+| `rise` | A riser that ENDS on the moment (`dur`, default one bar) | Into a hit, into the logo |
+| `stop` | The groove (drums, hats, bass, arp, melody) drops out for `dur` before the moment (default one beat); the pad rings on | A breath before a slam or the logo |
+
+`gain` (0-4) scales each one. Accents count as picture moments in the grid
+report, so put them on beats.
 
 ## Score format
 
@@ -62,6 +97,10 @@ the picture and the sound on it:
       "chordBeats": 2, "drums": "four-on-floor", "hats": "16ths", "bass": "octave",
       "arp": "updown", "whooshOnChange": true }
   ],
+  "accents": [
+    { "at": "features", "kind": "hit" },
+    { "at": "logo", "kind": "rise", "dur": 0.65 }
+  ],
   "master": { "lufs": -14, "fadeOut": 0.45 }
 }
 ```
@@ -80,13 +119,19 @@ the picture and the sound on it:
   and `melody: { notes: ["E5", null, "G5", ...], rate, sound, gain }` where
   `null` is a rest (a note holds through the rests after it). Balance the
   parts with `mix: { drums, hats, bass, arp, pad, melody }` (0-2, 1 =
-  default). Bars start at the section's `from`.
+  default). `downbeat` (a time) starts the section's own grid; by default a
+  section at the same bpm as the one before carries its bars on, else its
+  bars start at its `from` (see "The beat grid").
+- **accents[]**: `{ at, kind: stab | hit | chime | rise | change | stop,
+  gain?, dur? }` (see "Accents").
 - **master**: `lufs` (default -14), `ceiling` (true-peak dBFS, default -1),
   `fadeIn`, `fadeOut` (default 0.45 s), `drive` (1 clean to 4 crushed, default
   1.3), `room` (reverb size 0-1, default 0.6).
 - Same score + same `seed` = byte-identical audio.
 - Errors name the exact field (`events[3].sound "cowbell" is unknown`); fix
-  that field and call again. `warnings` flags events past the end.
+  that field and call again. `warnings` flags events past the end, picture
+  moments off the beat and sections starting mid-bar; `grid` has the
+  numbers.
 
 ## Sounds
 
@@ -129,6 +174,18 @@ opening; three kicks building; a riser into the turn; the slam = `boom + kick
 `whooshOnChange: true`; typing ticks on the agent/typing moment; a riser into
 the logo; logo = `kick + boom + pad`, ticks on the letters, a rising pluck
 arpeggio, a final `blip`. The complete score is at the end of this page.
+
+**App promo from screenshots (20-25 s, the "come together in 3D" brief).**
+Tempo first: 100 BPM (beat 0.6 s, bar 2.4 s), 22 s. Hook type 0-2.4; cut to
+the assembling Home on the bar at 2.4 (`change` + `hit`, a `rise` into it);
+each part locking in on a beat (`pop` + a `chime` on the last one); the typed
+prompt as `typing` events; the send click on a beat; cut to the agent editing
+in the editor on the bar at 9.6 (`change` + `hit`, a riser into it); the four
+feature words every two beats at 14.4, 15.6, 16.8 and 18.0 (`stab` each); a
+`stop` for one beat and a `hit` into the end card on the bar at 19.2; a
+`chime` on the logo. Sections:
+pad-only intro, `half-time` through the assembly, `four-on-floor` under the
+editor, pad + bell melody on the end card, all at 100 so they share one grid.
 
 **Launch film (45-90 s).** Several sections, each with its own chords and a
 denser groove as energy builds (intro `pad` only, then `half-time`, then

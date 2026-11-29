@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.380.0 -->
+<!-- version: 3.381.0 -->
 
 # PandaStudio
 
@@ -1840,9 +1840,12 @@ gets a native accent for Indian languages and sounds most like them with a
 sample in that language, `voice.add-language` / `voice.record --voice
 --language`, see reference/media-generation.md). Fish Audio, when connected, is the cloud
 alternative for cloning (see "Connectors"). Music + SFX for a promo,
-launch film or motion piece: **`media.compose-soundtrack`** is the default. Write
-the edit's timeline as cues, pick the BPM so cuts land on beats, and put every
-hit on its moment in one score ([`reference/soundtrack.md`](reference/soundtrack.md)).
+launch film or motion piece: **`media.compose-soundtrack`** is the default.
+TEMPO FIRST: pick it with `media.beat-grid --duration --bpm` BEFORE timing
+the film, put cuts on bar lines and landings, feature words and the logo on
+beats, name them as cues, make the music answer them with `accents` (change,
+hit, stab, chime, rise, stop) and fix every moment the result's `grid` reports
+off the beat ([`reference/soundtrack.md`](reference/soundtrack.md)).
 Alternatives: `asset.list-music`, `media.generate-music` (Lyria only, ~30 s
 instrumental clips; under a longer video: `project.add-audio --loop=true
 --endMs=<video>`; MusicGen was removed for its non-commercial licence, so there is no
