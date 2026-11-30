@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.381.0 -->
+<!-- version: 3.385.0 -->
 
 # PandaStudio
 
@@ -136,7 +136,11 @@ fall back to cutting by transcript gaps.
 >   models, HDRIs and texture sets found with `motion.scene-library`, and
 >   material presets. Characters act and talk (a built-in robot or the
 >   user's rigged .glb: clips, looking at the camera, mouth moved by a
->   voice; `motion.scene-character` lists what one can do). Load [`reference/scene3d.md`](reference/scene3d.md).
+>   voice; `motion.scene-character` lists what one can do). **For a launch
+>   film or app promo, start from shot blocks** (`blocks: [{ use, from, to,
+>   ...}]`: desk-opener, prompt, assemble, word-roll, window-feature, phones,
+>   kinetic, end-card; `motion.scene-kit --starter=launch-film` is a whole film) with
+>   `look.preset` (daylight, studio...): proven shots, then adjust. Load [`reference/scene3d.md`](reference/scene3d.md).
 > - **Faceless videos are Mode B but IMAGE-driven**: one generated image per
 >   beat + Ken Burns + voiceover, never text scenes. See "Faceless videos".
 > - **A whole short video from one brief** (channel intro, episode open):
@@ -275,7 +279,8 @@ at face value and run `project.list` rather than retrying other spellings.
 `project.render-sheet`, `project.detect-face`, `project.inspect-footage`,
 `project.speech-map`, `project.list-broll`, `project.check-broll`,
 `project.list-motion-elements`, `timeline.source-to-edited`,
-`timeline.edited-to-source`, `llm.generate-*`, `export.verify`) then use the
+`timeline.edited-to-source`, `project.timeline-summary`, `llm.generate-*`,
+`export.verify`) then use the
 project open in the editor. Edits never do: always pass `id` (or `path`) to
 anything that changes a project.
 
@@ -758,7 +763,11 @@ Read each shot's words before offering it; if one still needs context, fork
 your own parts: `project.fork-from-shot --projectId=$ID
 --sourceParts='[{"startMs":12000,"endMs":17500},{"startMs":301000,"endMs":338000}]'
 --title=…` (source ms from transcript words, in the order said; the gaps are
-cut). Details:
+cut). A fork of a podcast keeps each person's face tracking (the tiles stay
+centred on the faces in 9:16); a participant the episode had no track for yet
+is scanned over just the short's span, and the result's `faceTracking` says
+what was copied / scanned / missing (missing: run
+`project.center-camera-on-face` on the fork). Details:
 [`reference/shorts.md`](reference/shorts.md). "Convert this long video to a
 Short" is this path, never `project.set-aspect-ratio` on the whole long
 video (only a clip already under about 90 s goes vertical in place). Its
@@ -775,7 +784,8 @@ recipes, for a custom style no recipe covers:
 |---|---|
 | Camera-only, one person | `project.set-shorts-layout --layout=full\|camera-corner` |
 | Screen recording (± camera) | `project.set-vertical-screen-layout --fill=follow\|fit --corner=…` |
-| A PandaStudio podcast recording (each person on their own camera) | `project.follow-speaker` after the cuts: the frame follows whoever talks, both people during a quick back-and-forth |
+| A PandaStudio podcast recording (each person on their own camera) | `project.follow-speaker` after the cuts: the frame follows whoever talks, both people during a quick back-and-forth; long turns alternate solo / both every 15-25 s and every layout change lands on a cut (`--vary=false` for one shot per turn) |
+| A podcast segment with a graphic between the two people (news recap, "The Rewind") | `project.add-clip-transform-region --preset=podcast-three-column` + a `cardStack` element in its `centerPanel.zone` |
 | Landscape with 2+ people (interview, podcast, talk show) | `project.auto-reframe` (tracked active-speaker camera; set 9:16 first) |
 | Podcast / interview WIDE (both people in one shot) to 9:16 | `project.auto-reframe --split=true`: two-person shots become two stacked tiles, left person on top; then `caption.set-style --positionY=50` to put captions on the seam. `clips.make` does both automatically. |
 | One stationary talking head, crop nudge | `project.set-focal-point` |
@@ -1211,8 +1221,13 @@ aspect and frames the speaker itself):
    `captions.fixes` / `captions.breaks` are refused.
 3. `style.guide` → read ALL of `styleMd`, the manifest and an example. Its
    `words` are the edited timeline's spoken words (with `speaker` on a
-   podcast); every beat's `at` is a word index, so plans anchor to the edit:
-   re-plan after ANY cut.
+   podcast); every beat's `at` is a word index into these words. The stored
+   plan keeps the word id behind each index, so a later cut or restore (one
+   stutter word, a silence pass) carries it along: indexes shift, every scene
+   and beat stays on its word, and a scene whose words were all cut is
+   dropped (style.guide then returns `reanchored: true` with the plan on the
+   current indexes). Read `words` and `plan` again from style.guide before
+   revising a plan after cuts.
 4. Evidence BEFORE the plan, never after the render:
    - `style.capture --url=… --name=… --find="phrase one|phrase two"`: a real
      public page, captured with PandaStudio's own browser into the project's
@@ -1268,8 +1283,8 @@ aspect and frames the speaker itself):
    lines what to do there. `style.sync` reads their decisions later: revise
    noted scenes (`style.write-plan`, or `style.plan --revise=true`), never
    touch locked ones. `style.pick --scene --option|--locked|--note` does the
-   same as the panel (`recompiled: false` = the edit changed since the plan:
-   re-plan).
+   same as the panel (`recompiled: false` = the plan can't follow the edit:
+   it was stored before plans kept word ids, or clips were reordered; re-plan).
 7. `style.render` (job) is the normal export (export.start: trial rules, My
    Exports; `--draft=true` = draft quality, `--quality` passes through), after
    re-composing the score if scenes changed. Check it (`export.verify` or
@@ -1301,8 +1316,13 @@ Compiling, in detail:
   refused (never an empty stage). A "match" panel look takes its colours from
   the footage.
 - If the edit changes after planning (a trim, a restored word), the compiled
-  edits follow their words, but the plan is stale: re-plan before picking
-  again.
+  edits follow their words and so does the plan (by word id): pick, sync and
+  render keep working without a re-plan. Only a plan stored before word ids
+  were kept (or one whose clips were reordered) is stale: style.guide says
+  `stale: true`; re-plan it.
+- A scene change that would land within 400 ms of a cut (a jump cut or a clip
+  join) is compiled onto the cut, so the layout change and the cut are one
+  picture change instead of a stutter.
 - A project styled in 2.1.81 / 2.1.82 may hold a plan from the retired browser
   engine: `style.guide` returns `legacyPlan: true` (plan null) and pick /
   review / sync / stills / render fail with code `legacy_plan`. The pack is
@@ -1344,7 +1364,10 @@ Using one is the style flow, not a prose prompt:
   tightened: `style.tighten` skips fillers and silences; its footage is paced
   to its voice. A look key with `custom: "color"` (vsl's `accent`) takes any
   `#RRGGBB`: set it to the brand's colour from `workspace.capture-brand`; its
-  choices are only suggestions.
+  choices are only suggestions. A key that also has `brand: "primary"` or
+  `"accent"` defaults to that workspace brand kit colour when the plan picks
+  none (podcast-clip: `look.accent` = caption highlight, brand accent;
+  `look.strap` = name strap accent, brand primary).
 - **Landing page VSL** (recipe `landing-page-vsl`, pack `vsl`, 2.1.83+): a
   video sales letter from a URL, no footage. Follow the pack's STYLE.md
   "Before you plan": `recording.browser-inspect` the page (scroll steps to see
@@ -1636,9 +1659,11 @@ Word and filler cuts land on the quietest point between the cut words and their 
    then `transcript.apply-clarity --proposalIds` on the ones the user accepts
    (transcript-editing.md).
 5. **Remove silences** (`transcript.remove-silences`, 600ms default = the UI
-   button) after content cleanup. Steps 2, 4, 5 add trims and shift the edited
-   timeline, so finish cleanup BEFORE placing graphics/zooms; anything placed
-   earlier from a transcript word needs `--anchorSourceMs`.
+   button) after content cleanup, then `project.tidy-cuts` for the cut pairs a
+   few frames apart the passes left (the stutter warnings). Steps 2, 4, 5 add
+   trims and shift the edited timeline, so finish cleanup BEFORE placing
+   graphics/zooms (regions placed earlier are source-anchored automatically
+   and follow the cuts).
    **Shaky camera footage** (handheld, walking; the user says it shakes or
    asks to steady it): `project.stabilize-clip` (job, standard strength), never
    on screen recordings. It leaves footage that is already steady alone. Not a
@@ -1753,6 +1778,7 @@ and the doc named in the row.
 | Graphics that should all arrive the same way (a blur entrance, a settle with no pop, the next card pushing the last one out) | `motion` on the element (`project.add-motion-element` / `update-motion-element`): `{ "enter": "blur-rise", "exit": { "preset": "blur-out", "after": true }, "own": "skip" }`; presets blur-rise, blur-in, settle, stage-settle, drop, scale-in, push-left/right/up/down, fade, blur-out, defocus-up; a push exit plays after the element's end, so the next card pushes it out; `own: "skip"` drops the type's own pop; `null` removes it | a whip transition on the footage for a graphic change (it moves the speaker, not the graphic) |
 | Keyword on the stressed word, a number, a key term, the hero line, an end card | native motion element (`project.add-motion-element --wordId`, or the whole pass with `project.style-edit`) | an HTML render for plain words; words in a script the engine fonts can't draw |
 | A fast "everything my editor can do" Short: a different on-camera effect every beat (reel wall, card reveal, orbit, polaroids, twin stickers, word wall, neon, colour bloom, scrapbook, keys falling, add to cart, scroll list, three scenes) | creator-effects motion elements, one `project.add-motion-element` each on the word (`reelWall`, `cardFan`, `orbit`, `polaroids`, `sticker {image:"@speaker",twin:true}`, `wordWall`, `neon`, `bloom`, `scrapbook`, `keycaps`, `productCard`, `scrollList`, `splitScreen`), or the `creator-effects-short` recipe | HTML templates of the same look (they can't show the speaker's live shot or stand behind her) |
+| A line that asks for one picture-around-the-speaker moment: their own output, a reveal of a set, their tools, memories, two sides of themselves, the one word the video is about, a named product with a price, a long list said fast, "three ways" | ONE creator effect on that word (`reelWall`, `cardFan`, `orbit`, `polaroids`, twin `sticker`, `wordWall`, `productCard`, `scrollList`, `splitScreen`): reference/motion-elements.md "When a creator effect fits"; 2-4 per Short, 0-2 per long-form video | an effect where no line calls for it; behind / around effects on a screen recording or a two-person layout |
 | Punch-in on the payoff line | `project.add-zoom` (default), or `project.add-motion` keyframes for a snap without the swoosh | both on the same beat |
 | Gentle push on a face / full-height run, held to the cut | `project.add-zoom --scale=1.066 --rampMs=<duration> --easing=ease-in-out --release=cut --soundUrl=none` (1.09 / 1.17 with a 0.5 s ramp for a quicker push) | the classic 1.25x punch that zooms back out |
 | Camera shake on a landing (a card or word that lands) | `project.add-zoom --scale=1 --durationMs=700 --shake='{"amount":8,"axis":"y"}' --soundUrl=none` | a slam motion element just for the kick |
@@ -1890,6 +1916,7 @@ enhancements); treat doubt as `camera` or ask, then lock it with
 | `transcript.find-issues` → `delete-words` | Keep the most recent take; keep `severity: "low"`; ask when a repeat might be deliberate emphasis. |
 | `transcript.edit-for-clarity` → `apply-clarity` | Only when the user wants the talk tighter. Show before/after and apply what they accept; nobody to ask: only `filler-phrase` / `repeat` / `retake`. Model unavailable: rules only, or pass your own picks as `--cuts`. |
 | `transcript.remove-silences` | After content cleanup; 600ms default (don't raise it "to be safe"); two passes (word gaps + audio-level detection) like the UI button, so pauses the word timings run across are cut too. `removedCount: 0` comes with a warning saying why (`audioPauses` counts what the audio held): don't re-detect silences yourself. |
+| `project.tidy-cuts` | Right after the cut passes (fillers, retakes, silences), before any graphics or zooms: resolves the cut pairs a few frames apart the stutter warnings name (merges wordless slivers, widens a sliver holding a word, snaps region edges onto cuts). `--dryRun=true` to show the user the count first; then run it. Read `remaining` / `unresolved` before saying the stutters are gone. The cut verbs already merge wordless slivers next to their own new cuts (`tidiedCuts`). |
 | `audio.enhance` | Un-enhanced clips only, the defaults (Light + Studio mic sound on Apple silicon; don't pass `--strength` / `--restore`). `--keepBackground=true` for vlogs / ambience; no `--echo` (Enhance voice already removes room echo with the Studio AI model; only use `--echo` when the result reports the model did not run, i.e. fallback `denoiser: deepfilternet3`); `--strength=natural` / `strong` only when the user asks for fuller or punchier sound. Report the before/after loudness it returns. (`audio.clean` is a deprecated alias: Light.) |
 | `caption.set-template` ("add captions", no style named) | Pick by format, always pass `--templateId`: vertical Shorts / Reels / TikTok → `hormoziEmphasis` (heavy white caps with a black outline, readable on any footage, key word highlighted); long-form / 16:9 / tutorials / talking heads → `classic` (clean white sentence-case text with an outline). Set the highlight to the brand colour when the brand kit has one (`caption.set-style --highlightColor`, or `--emphasisColor` on an emphasis template). Don't pick `glowStack` unless asked: its yellow-orange gradient fights most footage and brands. (New projects already start on these defaults by shape; set the template anyway so a native-aspect vertical video gets the vertical style.) A recipe's caption setting wins (some turn captions off). Animated styles for Shorts energy, `bold` / `editorial` for long-form: captions-metadata.md. "Highlight the key word" / Hormozi / Captions.ai-style looks → an emphasis template (`hormoziEmphasis`, `tiltedBox`, `serifItalic`, `condensedCaps`, `scriptKeyword`, `wordBoxes`, `goldSerif`, `keywordBox`, `limeItalic`): it marks the IMPORTANT word of each phrase (detected from the audio on apply), not the spoken one. |
 | `llm.generate-title` / `-description` / `-timestamps` | After the edit pass; show them, let the user regenerate or edit. |
@@ -1945,9 +1972,13 @@ reference doc (for agents that can't install skills).
   value starting with `{` or `[` is parsed as JSON. **No shell quoting needed:**
   `--key=@file.json` reads one value from a file, `--args-file=args.json` (or
   `@args.json`, `--args-stdin`) reads all args; `--dry-run` shows what would be
-  sent. **On Windows always use the file forms** (cmd / PowerShell 5.1 strip the
-  quotes inside JSON; the CLI refuses with `looks like JSON that the shell
-  changed`). Detail: [`reference/commands.md`](reference/commands.md).
+  sent. **Lists without JSON:** repeat the flag, one item each
+  (`--withMedia=a.mp4 --withMedia=b.mp4` sends `withMedia: ["a.mp4","b.mp4"]`).
+  **On Windows always use the file forms or repeated flags** (cmd / PowerShell
+  strip the quotes inside JSON; the CLI refuses with `looks like JSON that the
+  shell changed`, and a list that arrives as `[a,b]` fails with `is not a valid
+  JSON array` and these options). Detail:
+  [`reference/commands.md`](reference/commands.md).
 - `ok: false` = handler error with a machine-readable `details.code`
   (`license_required` / `trial_expired`, `quality_requires_license`, `UNKNOWN_ARGUMENT`,
   `revision_conflict`, `confirmation_required`, …). Project paths must live
@@ -1987,6 +2018,19 @@ compiler. `job.get`, `job.list`, `job.cancel` inspect and stop jobs.
   `timeline.edited-to-source --editedMsList='[…]'` (the latter also returns
   `clipId` + `clipSourceMs`, the `split-clip` argument); both return
   `totalEditedMs`.
+- **Where are the cuts, which layout plays when:** `project.timeline-summary
+  [--fromMs --toMs]` (MCP `project_timeline_summary`) returns, in edited ms,
+  cuts `[atMs, removedMs, sourceMs]`, clips, layouts `[id, start, end, preset,
+  participants?]`, overlays `[id, start, end, kind, name]`, zooms and audio
+  `[id, start, end, voice|music|sfx, name]` as tuples with a legend: a few KB
+  for a 44-minute podcast where `project.read --only
+  clipTransformRegions,trimRegions` runs to ~80k characters. Read regions with
+  `project.read --only` only when you need their full fields.
+- **`transcript.get` compact lists only the words that play** (cut words are
+  counted in `cutWordsOmitted` and per segment as `cut`); `--includeCut=true`
+  adds them with null edited times (to find one to restore). A Short forked
+  from a long recording therefore returns its own words, not the whole
+  source transcript.
 - **Check before and after you export:** `project.render-frame` /
   `render-sheet` (blurs, camera sections and all layers drawn),
   `project.detect-face` (where the face is, before placing anything that must
@@ -2059,10 +2103,10 @@ give you.
   `atMs` / `durationMs` on add-* verbs, zooms, overlays, caption moves, motion
   tracks, adjustment layers, `render-frame --atMs`, `preview.seek`. Keyframe
   `timeMs` = ms from the region / overlay start. Placing on a spoken word: pass
-  the word's `startMs` as `atMs` context AND `--anchorSourceMs=<same>` so it
-  re-anchors when later trims shift the timeline (`transcript.get` gives both
-  `startMs` and `editedStartMs`; `null` = inside a trim). `add-transition` has no
-  anchor: convert with `timeline.source-to-edited` first.
+  the word's EDITED start (`editedStartMs` in `transcript.get`) as `atMs`; the
+  region is source-anchored from it automatically and re-anchors when later
+  trims shift the timeline (`null` = the word is cut). `--anchorSourceMs` is
+  only an override. `add-transition` has no anchor: it sits on a cut.
 - **"camera" vs "webcam":** in `project.add-motion` / `set-keyframes`,
   `--target=camera` is the ZOOM camera and `--target=webcam` the person's PiP
   card; everywhere else "camera" means the person's camera layer
@@ -2116,7 +2160,21 @@ give you.
 - **Lower thirds:** `project.add-lower-third --name --title --atMs` renders AND
   places in one async call, in the project's aspect (default `lt-vox-marker`;
   also `lt-glass-card`, `lt-minimal-line`, `lt-bold-bar`, `lt-logo-name` with a
-  logo, `lt-duo` for two speakers).
+  logo, `lt-duo` for two speakers). It renders in the workspace brand kit's
+  colours (each template's colour roles; text on a plate stays readable):
+  `--colors='{"accent":"#7C5CFF","primary":"#C8F051"}'` overrides the roles
+  for one lower third, `--slots` sets exact keys, `--brand=false` keeps the
+  template palette. The result lists the `colors` used.
+- **Podcast segment panel ("The Rewind", a news recap between host and
+  guest):** `project.add-clip-transform-region --preset=podcast-three-column
+  --participants='["host","guest"]' [--backgroundColor=#hex]` puts the two
+  people in the outer thirds (rows on 9:16) and a solid centre panel (default
+  the brand primary) in the middle; its result's `centerPanel.zone` is the
+  motion-element zone that fills the panel. Fill it with a `cardStack` element
+  (heading pill, date pill, news cards with tags landing on `cueWordIds`;
+  default box = the middle third) and mark the episode's structure with a
+  `chapter` element (`{ index, total, noun: "Decision", date, title }`, a
+  top-left badge). Both take the brand kit's colours. No hand-made HTML.
 - **Focus regions:** `project.add-spotlight` (dim outside / `--kind=blur` /
   `--style=pixelate` for privacy, `--shape=ellipse` for faces),
   `update-spotlight`, `remove-spotlight`, `track-focus-face` for a moving face,
@@ -2210,8 +2268,17 @@ give you.
   keeps them); `--reset` removes it; `project.read` clipStates shows
   `cursorCorrection`. Same as Style > Cursor > Align cursor in the editor.
 - **Reset / repeat:** `project.clear-edits` for "start over" (don't loop
-  `remove-region`); `project.duplicate-region` copies a styled region
-  (Cmd/Ctrl+D).
+  `remove-region`); `project.clear-regions --regionType=<type>` removes many
+  regions of one type in one call (filters: `--fromMs/--toMs` window,
+  `--linkGroupId`, `--preset`, `--origin`, `--match=overlap|inside`), e.g.
+  every follow-speaker layout or every side-by-side in a stretch;
+  `project.duplicate-region` copies a styled region (Cmd/Ctrl+D).
+- **Overlapping layouts:** where clip-transform regions overlap, the higher
+  `priority` shows (default 0; follow-speaker sections are -1, the base
+  layer), then the later start, then the shorter, then the later added. To
+  force a layout over a stretch of follow-speaker sections, add ONE region
+  over it (no re-splitting); `--priority=1` also keeps it through
+  follow-speaker re-runs.
 - Full detail for all of the above: [`reference/visual-edits.md`](reference/visual-edits.md).
 
 ### Conflict-safe save
@@ -2741,6 +2808,14 @@ computer: TF-Restormer on Apple silicon Macs with macOS 14+
 CPU, faster than real time). Both rebuild laptop, webcam and call mics (an
 8 kHz band) and phone lines (a 4 kHz band); a recording that is already full
 band comes back unchanged.
+**Long recordings: say the time first.** `audio.enhance` answers with
+`estimate` before it runs (`estimatedMs` / `estimate` on THIS computer, from its
+measured speed; `--dryRun=true` returns only that). Studio mic sound is most of
+a long run: two 44-minute podcast tracks take about an hour with it and about
+16 minutes with `--restore=false`. When `estimate.advice` is present, tell the
+user both times and offer `--restore=false` (the fast option for long podcasts
+on decent microphones; Studio mic sound matters for thin laptop, webcam or
+call audio). With no one to ask, keep the default and report the time.
 The result's `restoreEngine` says which model ran.
 Aliases kept for older recipes: `audio.clean` = enhance `--strength=light`
 (`--echo` passes through, same rule: skipped when the Studio AI model ran); `audio.reset-clean --id=$ID --clipId=clip-1` =
@@ -2873,14 +2948,14 @@ outline / underline / strike / circle on part of a picture, attached with
 `content.on` so it follows the picture; `field`: a moving background, a
 drifting grid, a dot field under a wave or a dot floor, `layer: "background"`
 for a ground under the speaker; `steps` app cards take `toggles`, `events`
-and `pointer`) and twin speaker stickers (`sticker { image:
-spheres; it draws under the other elements on its layer), `prop` (a drawn
-object whose named parts act the sentence out: an envelope opens, a tank
-drains, reels spin, a badge lands; 22 bundled or your own SVG drawn to the
-prop standard, which style.guide returns in extraGuides for Prop Room;
-beats timed in ms) and twin speaker
-stickers (`sticker { image:
-"@speaker", twin: true }`). **The default for keyword graphics** on talking
+and `pointer`), `prop` (a drawn object whose named parts act the sentence
+out: an envelope opens, a tank drains, reels spin, a badge lands; 22 bundled
+or your own SVG drawn to the prop standard, which style.guide returns in
+extraGuides for Prop Room; beats timed in ms), twin speaker stickers
+(`sticker { image: "@speaker", twin: true }`), `cardStack` (news cards with tags building one by
+one on their words under a heading pill, sized for the middle third of a
+`podcast-three-column` section) and `chapter` (a "Chapter 2 of 3" tracker pill
+beside the date and title). **The default for keyword graphics** on talking
 heads and Shorts. **Data, comparison and device graphics**, each item landing
 on the word that says it (`cueWordIds`): `chart` (line, bars, benchmark tiers,
 value bars), `table` (grid, price list with `"~$49~ $19"` strikes, rank list
@@ -2898,6 +2973,16 @@ Shapes in [`reference/motion-elements.md`](reference/motion-elements.md).
   `layer: around` (orbit, polaroids) passes cards behind and in front of her.
   Run `project.detect-face` first so they centre on the face; neon / bloom /
   scrapbook go `layer: behind` only when there is headroom above the head.
+  **Creator effects are for single moments too, not only the reel:** reach
+  for one when a line asks for it (the speaker's own output → `reelWall`, a
+  reveal of a set → `cardFan`, their tools → `orbit`, memories → `polaroids`,
+  "part of me..." → twin stickers, the one word the video is about →
+  `wordWall`, a product they name with a price → `productCard`, a long list
+  said fast → `scrollList`, "three ways" → `splitScreen`). Limits: 2-4 per
+  Short, 0-2 per long-form video, never twice in a row; behind / around ones
+  need one person on a steady camera (person matte), so not on screen
+  recordings or a two-person podcast layout. Full moment table, needs and
+  limits: reference/motion-elements.md "When a creator effect fits".
   The one-call map of a whole "everything my editor can do" reel, and the
   `creator-effects-short` recipe: reference/motion-elements.md (Creator
   effects).
@@ -2951,12 +3036,23 @@ style (`set-style`, `set-wallpaper`), annotations, aspect ratio, face centring
 overrides (`set-clip-layout`, `set-clip-style`; on a podcast clip with a screen
 share, `set-clip-style --screenShareCameraSide=left|right` moves the camera
 column to that side of the shared screen, default right, and
-`--screenShareCameraSize=0..100` sizes it), per-section layouts
+`--screenShareCameraSize=0..100` sizes it; `set-podcast-divider --color=#RRGGBB
+--width=<px at 1080p>` draws a line of that colour between the people's tiles,
+default none: flush tiles, or the wallpaper between them with padding), per-section layouts
 (`add-clip-transform-region`), podcasts (`add-podcast-clip`,
 `auto-sync-podcast`, `follow-speaker` to cut to whoever talks, sync with `set-webcam-offset` / `set-participant-offset`), overlay
 crop / flip / glass (`set-overlay-crop`, `set-overlay-flip`, `set-overlay-backdrop-blur`), focus regions,
 speaker background, green screen, frame checks and reset:
 [`reference/visual-edits.md`](reference/visual-edits.md).
+
+**Stutter warnings (`project.tidy-cuts`).** Editing verbs warn "Two picture
+changes N frames apart ... reads as a stutter". `project.tidy-cuts --id=$ID
+[--dryRun=true]` resolves them: two cuts with nothing heard between them become
+one cut, a word heard between them gets enough pause back to play as its own
+shot, and zoom / layout / camera-move / overlay edges a few frames off a cut
+move onto it. It reports `unresolved` pairs and the `remaining` stutters (two
+regions near each other: move one with `project.update-region`). Full shape:
+reference/commands.md "Tidy cuts a few frames apart".
 
 **Gaps and ranges (`project.close-gap`).** The timeline's right-click on an
 empty gap (an inserted pause on the main track, or an empty span of an overlay
@@ -2967,7 +3063,8 @@ ms, one undo step:
 - `lane` main (default): ripple-delete the range from the video (it becomes trim
   cuts; inserted pauses inside it are shortened or removed instead of cutting
   footage). Later content, captions and anchored graphics move back with their
-  words. Free-anchored regions and focus regions ripple in edited time.
+  words, focus regions with what they cover. Free-anchored regions ripple in
+  edited time.
 - `lane` `media[:i]`, `audio[:i]`, `effects[:i]`: zero-based sub-lane, packed
   exactly like the timeline row (pinned items in their rows, the rest stacked by
   start time; `project.read` → `timelineLanes` lists the ids per row). The range must be EMPTY in that lane; every later item in the lane
@@ -3200,14 +3297,21 @@ with a license and link `upgradeUrl`; don't retry a higher quality. Same for
 `clips.export` follows the same rule (1080p licensed, 720p on a trial).
 Frame rate: the project setting defaults to `auto` = 30 fps, or the sources'
 rate (60) when every main-track clip is a 50+ fps render (motion graphics
-rendered with `--frameRate=60`) and none is a screen / camera recording. Set
-60 for smooth scrolling or cursor motion in a screen recording, `source` to
-keep 24 / 25 / 50 fps camera footage at its own rate. Any standard rate can
+rendered with `--frameRate=60`) and none is a screen / camera recording, or
+the film rate (23.976 / 24 / 25) when every main-track clip was shot at one
+and none is a screen recording (a 24p Riverside podcast exports at 24, no
+3:2 judder). Set 60 for smooth scrolling or cursor motion in a screen
+recording, `source` to keep 50 fps camera footage at its own rate. Any standard rate can
 be set exactly: 23.976, 24, 25, 29.97, 30, 50, 59.94, 60. When the user asks
 for a rate ("25 fps", "PAL", "24 for a film look"), set that number; don't
 fall back to `source` or 30. 60 fps costs about 1.5x the file size. The final mix is loudness-normalised to -14 LUFS by
 default (`podcast` = -16, `off`); tell the user the before/after, and don't
-pre-boost clip volumes. Surface every `warning`. Then `export.verify
+pre-boost clip volumes; a result `warning` about landing under the loudness
+target means the peaks needed more taming than allowed (offer Enhance voice).
+An export checks free space first (about twice the video's size: the join
+copies it once); "Not enough space" names the free space and what a lower
+quality needs ("1080p (standard) needs about 4.4 GB"): offer that quality or
+another folder, don't just retry. Surface every `warning`. Then `export.verify
 --exportId` before calling it good. The export library: `export.list`,
 `export.get`, `export.update`, `export.delete` (confirmed), `export.set-details`;
 per-project defaults with `project.set-export-settings` (`--quality`,
@@ -3255,15 +3359,20 @@ performance levers, entry-trigger phrases and one-shot plan announcements:
 This table is the fallback for an edit no recipe runs on. When a recipe runs
 (`recipe.pick`), its settings win over every row.
 
-### Anchoring — every transcript-derived region MUST be anchored
+### Anchoring — automatic, from the edited time you pass
 
-Regions live in edited time; later trims shift it. Pass `--anchorSourceMs=<word
-startMs>` on every region placed from a transcript word (add-zoom,
-add-motion-graphic, add-lower-third, add-annotation, add-designed-segment,
-add-motion, add-adjustment, add-emoji, add-background-effect, caption.move,
-and add-audio for a word-pinned SFX, never for music). Regions are auto-anchored
-since v1.35.0, but pass it anyway. Multi-clip: anchors are global source time.
-Detail: edit-runbook.md.
+Regions live in edited time; later cuts shift it. Every add-* verb (add-zoom,
+add-motion-graphic, add-clip-transform-region, add-lower-third,
+add-annotation, add-designed-segment, add-motion, add-adjustment, add-emoji,
+add-background-effect, add-mute-region, add-spotlight, caption.move, and add-audio for
+music, voice and SFX alike) source-anchors the region from its `atMs` /
+`startMs` itself, so it follows later cuts. Pass edited ms only; never convert
+edited to source by hand. `--anchorSourceMs` is an optional override for a
+moment you hold in source time (a word's `sourceStartMs`). Audio overlays
+ripple: a bed under a cut gets shorter, an SFX moves with its moment. Focus
+regions (spotlight / blur / pixelate) follow what they cover, including ones
+drawn in the editor. Not anchored: `add-transition` (sits on a cut) and
+`add-fx`, which stay where placed. Detail: edit-runbook.md.
 
 ### Anti-patterns (do NOT do these — all profiles)
 
@@ -3331,16 +3440,17 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   set-shorts-layout, set-vertical-screen-layout, set-webcam-layout,
   set-webcam-style, set-webcam-offset, center-camera-on-face, detect-face,
   add-clip-transform-region, add-podcast-clip, auto-sync-podcast, follow-speaker,
+  set-podcast-divider,
   set-participant-offset, set-podcast-source-crop, list-podcast-screen-shares
   (visual-edits.md, shorts.md, motion-templates.md)
-- **project**, regions — add-trim, close-gap, set-overlay-lane, add-zoom, add-speed, add-speed-ramp,
+- **project**, regions — add-trim, close-gap, tidy-cuts, set-overlay-lane, add-zoom, add-speed, add-speed-ramp,
   add-freeze-frame, add-reverse, add-annotation (text / figure / callout), add-emoji, add-fx,
   add-transition, add-motion-graphic, add-designed-segment, add-lower-third,
   add-spotlight, update-spotlight, remove-spotlight, add-background-effect,
   add-caption-region [hide-captions], remove-caption-region [show-captions],
   add-mute-region, remove-mute-region, add-original-voice, remove-original-voice,
   add-bleep, update-bleep, remove-bleep,
-  update-region, remove-region,
+  update-region, remove-region, clear-regions,
   duplicate-region, set-region-sound, set-graphic-sound, update-motion-graphic,
   set-overlay-crop, set-overlay-flip, set-overlay-backdrop-blur, set-overlay-chroma-key, remove-overlay-background,
   set-clip-chroma-key (visual-edits.md, fx-transitions.md, motion-templates.md)
@@ -3415,7 +3525,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - [`reference/transcript-editing.md`](reference/transcript-editing.md) — the transcript edit loop, fillers, bad takes, silences, find-replace caveats, fixes that survive re-transcription.
 - [`reference/native-motion.md`](reference/native-motion.md) — keyframes, motion tracks, speed ramps, freeze, reverse, adjustment layers, blend modes, masks, enter/exit, caption moves, Ken Burns stills.
 - [`reference/visual-edits.md`](reference/visual-edits.md) — zooms, trims, speed, crop, style, webcam and podcast layouts, clips, focus regions, speaker background, green screen, frame checks, reset.
-- [`reference/motion-elements.md`](reference/motion-elements.md) — native motion elements (keyword, chip, stamp, count, steps, slam, behind, lowerThird, highlight, endCard, progress, iconPop, and the creator effects: reelWall, cardFan, orbit, polaroids, wordWall, neon, bloom, scrapbook, keycaps, productCard, scrollList, splitScreen, "@speaker" pictures): content shapes, style families, zones, behind-the-speaker, sound roles, word anchoring, `project.style-edit` rules tables, Shorts vs long-form recipes, when HTML instead.
+- [`reference/motion-elements.md`](reference/motion-elements.md) — native motion elements (keyword, chip, stamp, count, steps, slam, behind, lowerThird, highlight, endCard, progress, iconPop, and the creator effects: reelWall, cardFan, orbit, polaroids, wordWall, neon, bloom, scrapbook, keycaps, productCard, scrollList, splitScreen, "@speaker" pictures; cardStack news cards and the chapter tracker): content shapes, style families, zones, behind-the-speaker, sound roles, word anchoring, `project.style-edit` rules tables, Shorts vs long-form recipes, when HTML instead.
 - [`reference/3d-captions.md`](reference/3d-captions.md): `project.add-3d-captions`, 3D camera captions on a talking-head hook (when to use, args, the result, limits).
 - [`reference/speech-timing.md`](reference/speech-timing.md) — timing zooms, keyword graphics, sound effects and music to the words the speaker stresses, for any format: speech map → cue sheet → picture → score; density by format; import checks (flat colour, green backdrop, vertical footage); a worked example.
 - [`reference/soundtrack.md`](reference/soundtrack.md) — `media.compose-soundtrack`: the one-timeline method, score format, every sound, tempo maths, recipes, the PandaCrawl worked example.

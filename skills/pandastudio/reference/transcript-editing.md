@@ -108,6 +108,13 @@ cleaner) take and delete the earlier attempt** by feeding the candidate's
 `wordIds` into `transcript.delete-words`. Running find-issues without deleting
 is the same as doing nothing.
 
+A `duplicate-take` is only reported when the later take starts within 20 s
+of the end of the earlier one and the two share at least two content words
+beyond set phrases ("at the end of the day", "I think that is the") and
+function words. A phrase the speaker reuses on purpose is never a retake, so
+re-running find-issues after cutting a batch converges: run it again and
+expect nothing new.
+
 **`severity: "low"` candidates are REVIEW-class: keep them by default.** A low
 `false-start` means the restart diverges from the fragment, which is often
 deliberate parallel structure ("one for transcription, one for outreach"), not
@@ -194,6 +201,20 @@ sound around each, or already cut). Trust it: don't run your own silencedetect
 and cut with `project.apply-edit-plan`. Run it AFTER the content cleanup. If the user already removed silences in the UI, a fresh
 `project.read` shows the new `trimCount` / `editedDurationMs` /
 `totalTrimmedMs`: treat that as done.
+
+## Cut pairs a few frames apart: `project.tidy-cuts`
+
+Fillers and silences cut back to back leave pairs of cuts 1-5 frames apart (the
+"Two picture changes N frames apart ... reads as a stutter" warnings): a sliver
+of padding plays between them as a flash. `delete-words`, `remove-fillers` and
+`remove-silences` merge the wordless slivers next to their own new cuts
+(`tidiedCuts`; `--tidy=false` opts out). For everything else run
+`project.tidy-cuts --id=$ID` after the cut passes (`--dryRun=true` to count
+first): a sliver where nothing is heard is cut, a sliver holding a word gets
+enough of the pause back to play as its own shot (cut words never come back),
+and region edges a few frames off a cut move onto it. Read `unresolved` and
+`remaining` in the result before telling the user the stutters are gone. The
+user's own button for it: Transcript panel, More options, Tidy cuts.
 
 ## Adding pauses (pacing)
 

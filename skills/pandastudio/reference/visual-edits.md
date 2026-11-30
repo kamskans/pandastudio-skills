@@ -246,10 +246,50 @@ pandastudio project.set-clip-style --id=$ID --clipId=clip-2 --padding=18 --borde
 # during a quick back-and-forth (both people, stacked in 9:16), and skips short
 # interjections. Hard cuts, anchored, re-runnable (replaces its own sections).
 # Run AFTER the cuts, and again after any later trim.
+# Every layout change lands ON a cut (trim / clip join) within 450 ms, so the
+# cut and the camera change read as one picture change (never "two changes 2
+# frames apart"). Long turns are varied: a turn longer than 25 s alternates
+# the speaker's solo shot with both people every 15-25 s, each switch on a cut
+# when one falls in that window (mid-window otherwise), so the jump cuts in a
+# long answer become camera changes. A pair lists its two people in the
+# podcast's participant order, so each person keeps their side of the frame.
+# Result: { segments, replaced, onCuts (changes on a cut), changes }.
 pandastudio project.follow-speaker --id=$ID [--dryRun=true]
 #   --minTurnMs=1200      a turn shorter than this doesn't cut away
 #   --pair=false          never show both, always cut
 #   --exchangeTurnMs=2600 turns this short count toward a back-and-forth
+#   --vary=false          one solo shot per turn (no solo / both alternation)
+#   --varyMinMs=15000 --varyMaxMs=25000   shot length inside a varied turn
+#   --snapToCutMs=450     0 = change exactly where the speaker changes
+
+# Overlapping layouts (who wins). Where two clip-transform regions overlap, the
+# renderer (preview and export alike) shows ONE, picked in this order:
+#   1. the higher `priority` (default 0; follow-speaker sections are -1, the
+#      base layer; integer -10..10),
+#   2. the one that starts later,
+#   3. the shorter one,
+#   4. the one added later.
+# So forcing a layout over a stretch of follow-speaker sections is ONE call,
+# with no re-splitting: the forced region wins wherever it overlaps them and
+# the follow-speaker sections show again after it.
+pandastudio project.add-clip-transform-region --id=$ID --startMs=61000 --endMs=95000 \
+  --preset=podcast-pair --participants='["host","guest"]' --transitionMs=0
+# priority >= 1 also KEEPS it when follow-speaker runs again (a re-run
+# replaces its own sections and hand-made who-is-on-screen layouts, not those):
+pandastudio project.add-clip-transform-region --id=$ID --startMs=61000 --endMs=95000 \
+  --preset=podcast-pair --participants='["host","guest"]' --priority=1
+pandastudio project.update-region --id=$ID --regionType=clip-transform \
+  --regionId=ctr-7 --priority=2        # null or 0 resets it
+
+# Clear or replace many regions in ONE call (one revision), never a
+# remove-region loop: every region of a type, a link group, a preset, a
+# placing pass, and / or a window (edited ms; trim / speed in source ms).
+# match=overlap (default) removes what touches the window, match=inside only
+# what lies entirely in it. Filters combine. Linked peers of other kinds go too.
+pandastudio project.clear-regions --id=$ID --regionType=clip-transform --linkGroupId=follow-speaker
+pandastudio project.clear-regions --id=$ID --regionType=clip-transform --preset=podcast-pair \
+  --fromMs=60000 --toMs=120000 [--match=inside] [--dryRun=true]
+# Replace layouts = clear-regions, then add the new ones.
 # One wide shot of several people isn't a podcast recording: project.auto-reframe.
 # It also works when the wide already has the video's shape (16:9 in 16:9):
 # it punches in on whoever talks inside the frame.
@@ -266,7 +306,28 @@ pandastudio project.set-podcast-source-crop --id=$ID --clipId=clip-1 \
 # times account for cuts and speed changes; fully trimmed shares are flagged.
 pandastudio project.list-podcast-screen-shares --id=$ID --json
 # Participant-aware transforms: podcast-solo [one speaker], podcast-pair [two],
-# podcast-grid [subset or everyone], podcast-screen-share [share + people].
+# podcast-grid [subset or everyone], podcast-screen-share [share + people],
+# podcast-three-column [two people in the outer thirds + a centre panel].
+
+# A segment with a graphic between the two people ("The Rewind": the news of
+# the month each story happened). Rows on 9:16. The panel is the section's
+# backgroundColor (default the brand kit's primary, else cream) and fades with
+# the section's edges; at padding 0 it is exactly the middle third.
+pandastudio project.add-clip-transform-region --id=$ID --startMs=328700 \
+  --endMs=371400 --preset=podcast-three-column \
+  --participants='["host","guest"]' --backgroundColor=#C8F051
+# -> { regionId, centerPanel: { x, y, width, height, zone: {x:50,y:50,w:33.33,h:100}, color } }
+# Fill the panel: news cards landing on the words that name each story.
+pandastudio project.add-motion-element --id=$ID --type=cardStack \
+  --wordId=<first word> --durationMs=42700 \
+  --content='{"title":"The Rewind","subtitle":"May 2020 · Decision 1 of 3","items":["Tech: Twitter tells staff they can work from home forever","News: Murder hornets reach the US"]}' \
+  --cueWordIds='["<word for story 1>","<word for story 2>"]'
+# (its default box is the middle third; pass the centerPanel zone with padding)
+# Chapter tracker for an episode built on parts:
+pandastudio project.add-motion-element --id=$ID --type=chapter --atMs=328700 \
+  --content='{"index":1,"total":3,"noun":"Decision","date":"May 2020","title":"Moving to Amsterdam"}'
+# Any HTML or video overlay can sit in the panel too: place it at the
+# centerPanel rect.
 # Screen-share composition: the shared screen is shown WHOLE at its own aspect
 # (never cropped), the cameras sit beside it (16:9 canvas, a column on the
 # right by default) or under it (9:16, a row), each tile between 3:4 and 16:9 and centred
@@ -285,6 +346,17 @@ pandastudio project.set-clip-style --id=$ID --clipId=clip-1 --screenShareCameraS
 # in preview + export, and the share-start transition animates toward it.
 # Editor: Video tab > Layout > Camera side (Left / Right).
 pandastudio project.set-clip-style --id=$ID --clipId=clip-1 --screenShareCameraSide=left
+
+# Divider between the people (one per project, preview = export). Default
+# NONE: with padding 0 the tiles meet edge to edge, with padding the wallpaper
+# shows between them (so the "divider" is the wallpaper's colour). Set one to
+# get a line of your own colour on every seam: side by side, the stacked
+# two-shot in 9:16, the three / four person grids (not on a camera card or a
+# screen share). width is px on a 1080p canvas (1-40, scales to 4K); pass only
+# what changes; --width=0 or --clear=true removes it.
+# Editor: Video tab > Layout > Divider.
+pandastudio project.set-podcast-divider --id=$ID --color=#C8F051 --width=6
+pandastudio project.set-podcast-divider --id=$ID --clear=true
 # Use project.add-clip-transform-region with
 # --participants='["host","guest-2"]' and --transitionMs=320.
 
@@ -320,7 +392,8 @@ pandastudio project.duplicate-region --id=$ID --regionType=zoom --regionId=zoom-
 # PandaStudio is a video-only exporter; format is always mp4.
 pandastudio project.set-export-settings --id=$ID --quality=source --format=mp4  # good/source need a license; on a trial use --quality=medium
 # Frame rate of every export: auto (default: 30, or 60 when every clip is a
-# 60 fps render and none a recording) | a standard rate (23.976 24 25 29.97 30
+# 60 fps render and none a recording, or 24 / 25 when all the footage was
+# shot at that rate and none is a screen recording) | a standard rate (23.976 24 25 29.97 30
 # 50 59.94 60; 25 / 50 for PAL) | source (fastest source's rate)
 pandastudio project.set-export-settings --id=$ID --frameRate=60
 ```

@@ -1187,9 +1187,9 @@ JOB=$(pandastudio motion.render-html --htmlPath=/tmp/logo-row.html --transparent
   --assets='["/path/heygen.png","/path/claude-code.png","/path/hyperframes.png"]' \
   --json | jq -r '.data.jobId')
 pandastudio job.wait --id="$JOB" --json
-# Add as an overlay at the moment the host names the tools (anchor to that word):
+# Add as an overlay at the moment the host names the tools (auto-anchored to it):
 pandastudio project.add-motion-graphic --id=$ID --fromJob="$JOB" --durationMs=5000 \
-  --atMs=<wordMs> --anchorSourceMs=<wordMs>
+  --atMs=<wordEditedStartMs>
 ```
 
 Adapt freely: 2–4 cards, swap logos for app icons or avatars, change the card
@@ -1264,7 +1264,7 @@ JOB=$(pandastudio motion.render-html --htmlPath=/tmp/flow-diagram.html --transpa
 pandastudio job.wait --id="$JOB" --json
 # Add as an overlay anchored to where the host starts explaining the flow:
 pandastudio project.add-motion-graphic --id=$ID --fromJob="$JOB" --durationMs=6000 \
-  --atMs=<wordMs> --anchorSourceMs=<wordMs>
+  --atMs=<wordEditedStartMs>
 ```
 
 Adapt the geometry to the actual concept: **branch** (one node fanning to two —

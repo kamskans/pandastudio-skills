@@ -13,6 +13,82 @@ When NOT to use it: a talking-head edit (use styles/recipes), a flat 2D
 graphic or lower third (templates / `motion.render-html`), a real screen
 recording inside a window (the launch-film kit, `reference/saas-launch-film.md`).
 
+## Start from blocks (launch films and app promos)
+
+A promo built shot by shot from raw fields depends on the run. Blocks are
+proven shots: list them on the timeline and they expand into shots,
+objects, screens and type before the render (the saved scene keeps them, so
+edit a block's params and render again). Mix them with your own shots.
+
+```json
+{ "width": 1920, "height": 1080, "blocks": [
+  { "use": "desk-opener", "from": 0, "to": 9.6, "laptop": "/abs/home.png", "monitor": "/abs/editor.png", "title": "Introducing *Acme*" },
+  { "use": "prompt", "from": 9.6, "to": 14.4, "image": "/abs/home.png", "box": [0.34, 0.16, 0.47, 0.06], "text": "Make a launch video", "send": [0.8, 0.26], "headline": "Just *ask*." },
+  { "use": "word-roll", "from": 14.4, "to": 19.2, "words": ["ChatGPT", "Claude", "Gemini"], "headline": "Your AI. *Your plan.*" },
+  { "use": "window-feature", "from": 19.2, "to": 28.8, "image": "/abs/editor.png", "aspect": 1.6, "words": ["*Cuts*.", "*Captions*.", "*Zooms*.", "*Music*."], "lifts": [[0.3, 0.66, 0.69, 0.31], [0.3, 0.06, 0.68, 0.46], null, null] },
+  { "use": "phones", "from": 28.8, "to": 36, "images": ["/abs/a.png", "/abs/b.png", "/abs/c.png"], "headlines": ["Now on your *iPhone*."] },
+  { "use": "kinetic", "from": 36, "to": 40.8, "words": ["Record.", "Edit.", "Post."] },
+  { "use": "end-card", "from": 40.8, "to": 45.6, "title": "Acme", "tagline": "One line.", "cta": "Try it free at acme.com", "logo": "/abs/logo.png" } ] }
+```
+
+- Time the blocks on the music: pick the tempo first (`media.beat-grid`),
+  then put every block's from/to on a bar line (100 BPM: a bar is 2.4 s).
+  A block is 2-4 bars; a feature word gets a bar.
+- `desk-opener` is path traced (photoreal): `estimate: true` first and tell
+  the user the time. It brings `look.preset: "daylight"` when the scene has
+  no look. Its title is neon 3D type; dive: true ends flying into the laptop
+  so the next block can start on the same picture.
+- `assemble`: the app screen arrives as paper cut-outs of its parts
+  (sidebar, top bar, panels) that fly in, flutter and settle edge to edge
+  into the whole screen. `pieces: [[x, y, w, h], ...]` (0-1) should tile
+  the screenshot along its real panel edges; `aspect` as below.
+- `window-feature` words are woven through the window (in front and
+  beside it); `lifts` lifts the screen part each word names. Measure rects
+  on the screenshot (0-1). `aspect` is the screenshot's width / height.
+- Screenshots: use clean ones (no trial banners, checklists or menu bars);
+  crop or paint those out first.
+- `motion.scene-kit` lists every block and its params.
+
+## Looks, lenses and finish
+
+- `look.preset`: daylight (high-key sunlit interior, AgX), studio (product
+  studio), golden-hour, overcast, night (lamps do the work), clay (pop-up
+  worlds). The preset's values are defaults: anything in your look wins.
+- `look.toneMapping`: aces (punchy, default), agx (soft highlights, natural
+  colour: photographic), neutral.
+- `lens: { mm, fstop, focus }` on the scene or a shot: 24 wide, 35 natural,
+  50 standard, 85 close; f/1.4-2.8 shallow, f/8+ all sharp; focus an id, a
+  point or metres. It sets the field of view and a matching depth blur
+  (path traced: applied after denoising).
+- `shot.exposure` per shot (a bright backdrop shot after a photoreal room).
+- Screens with `lit: false` show the image's exact pixels (no light, tone
+  curve or glow): the default for `window`, use it for phones and logos on
+  a backdrop. Device screens in a lit room stay lit and get a glass coat
+  that reflects the room (`glass: false` to drop it).
+
+## Devices, windows and props
+
+- Screen kinds `laptop`, `monitor`, `phone`, `tablet` are detailed models
+  (key caps, hinge, notch, camera island and module, buttons, black glass).
+  Use them in rooms, at real sizes in metres (a laptop screen ~0.34 wide).
+- `window`: a desktop app window floating in space (thin slab, hairline
+  edge, rounded corners, soft drop shadow): `theme light|dark`, `chrome`
+  (draw a title bar; screenshots usually carry their own), `title`,
+  `shadow`. Use it for UI on a backdrop instead of `card`. `finish:
+  "paper"` makes it a thick, matte card with no rim: paper cut-outs of an
+  app's parts. Screen content takes `crop: [x, y, w, h]` (0-1 of the
+  image) to show one part of a screenshot.
+- Creator props at real sizes: `headphones`, `microphone`, `cameraBody`,
+  `earbuds`, `glasses`, `cactus`, `speaker` (plus mug, notebook, pen,
+  penCup, stickyNotes, keyboard, mouse). `deskSet { at: desk top centre,
+  size: [w, d], style: creator|minimal|office|studio, clear, avoid }`
+  dresses a whole desk round a clear middle; `avoid` areas taken by a riser
+  or a lamp foot. An empty desk reads as a render; a dressed one reads as a
+  photo.
+- `dotFloor`: fine dots fading with distance under a backdrop shot.
+- `text3d` `style: neon` (light weight, clean glow: lit signage in a room),
+  `style: solid` (exact colours: graphic type standing in the scene).
+
 ## Workflow
 
 1. **Get the screens first.** The product's UI comes from images: the user's

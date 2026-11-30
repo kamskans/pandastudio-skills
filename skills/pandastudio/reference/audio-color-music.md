@@ -30,7 +30,8 @@ Enhance voice again after updating.
 | `--strength=strong` | Only when the user asks for punchy broadcast sound: closer tone match, tighter level riding, deeper pauses. Never pick it yourself. |
 | `--keepBackground=true` | Vlogs, travel, ambience, live music: the room is part of the video. Skips noise removal, the event remover and the pause expander; level, tone and loudness still run. |
 | `--echo=true` | Rarely. Enhance voice already removes room echo with the Studio AI model; only use `--echo` when the result reports the model did not run (fallback) (`denoiser: deepfilternet3`, or `--keepBackground`) and the user mentions echo / reverb. When the model runs, echo is skipped (`echoSkipped: "ai-model-removes-echo"`). Light reduces echo by itself (a gentle automatic stage, reported as `echo.auto: true`), so `--echo` changes nothing there unless `--keepBackground`. Off by default. |
-| `--restore` (leave unset) | Studio mic sound. Unset = ON on Apple silicon with macOS 14+ (TF-Restormer, about half the recording's length), off on Windows and Intel Macs. `--restore=false` only when the user asks; `--restore=true` forces it on Windows / Intel Macs for thin laptop / phone / call audio. |
+| `--restore` (leave unset) | Studio mic sound. Unset = ON on Apple silicon with macOS 14+ (TF-Restormer, about half the recording's length), off on Windows and Intel Macs. `--restore=false` only when the user asks; it is the fast option for long podcasts (two 44-min tracks: about 1 h with Studio mic sound, about 16 min without), so offer it when the reply's `estimate.advice` says so. `--restore=true` forces it on Windows / Intel Macs for thin laptop / phone / call audio. |
+| `--dryRun=true` | Only the sources and the time estimate (`estimate.estimatedMs`, `withoutRestoreMs`, `advice`); nothing is enhanced. Every real run returns the same `estimate` next to its `jobId`. |
 | `--reference=<clipId or file>` | Two takes or two speakers should sound alike. |
 | `--off=true` | Back to the original audio. |
 
@@ -833,9 +834,9 @@ pandastudio project.add-sound-cues --id=$ID --group=sfx --cues=@/tmp/cues.json -
 
 Each cue is an ordinary audio overlay (the lane `project.add-audio` uses for
 SFX), so `project.update-region --regionType=audio-overlay`, `remove-audio`,
-ducking and volume keyframes all work on it. Pass `anchorSourceMs` only for a
-cue pinned to a transcript word (a hit on a punchline); cues timed to graphics
-stay free.
+ducking and volume keyframes all work on it. Each cue is source-anchored from
+its `atMs` automatically and moves with its moment through later cuts;
+`anchorSourceMs` only overrides that with a source time you already hold.
 
 Nothing fitting in the bundle: `media.generate-sound-effect --prompt="…"
 --durationMs=…` (one sound per call), then use its path as the cue's `sound`.
@@ -863,9 +864,16 @@ pandastudio export.start --id=$ID --quality=high --normalizeLoudness=streaming -
 ```
 
 The `job.wait` result carries `loudness`: `{ preset, targetLufs, applied,
-inputLufs, outputLufs, outputTruePeakDbtp, mode, reason }`. `mode: "linear"` =
-one clean gain change; `"dynamic"` = gentle limiting was needed to reach the
-target without clipping. When `applied` is false, `reason` says why: `no-audio`
+inputLufs, outputLufs, outputTruePeakDbtp, mode, reason, shortfallLu }`.
+`mode: "linear"` = one clean gain change; `"dynamic"` = the peaks needed
+taming to reach the target without clipping (a gentle peak compressor, then a
+limiter that never takes more than 4 dB; the pass re-measures the delivered
+file and re-aims until it is within 0.5 LU). A quiet recording with hot peaks
+(a long podcast at -23 LUFS whose laughs peak at -3 dBTP) reaches the target
+this way. `shortfallLu` appears only when the file still landed more than
+1 LU under the target (its peaks would have needed more than 10 dB of peak
+reduction); the result then carries a warning: tell the user the delivered
+level, and offer Enhance voice or turning down the loudest moments. When `applied` is false, `reason` says why: `no-audio`
 (video-only export), `silent` (boosting would only amplify hiss), `failed`
 (measurement or apply pass errored: the export still completed with the audio
 as mixed; surface it), `unavailable` (media engine not installed). Tell the

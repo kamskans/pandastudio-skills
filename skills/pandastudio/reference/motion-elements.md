@@ -139,6 +139,8 @@ Errors name the field and what it accepts, e.g. `element 1: endCard content is
 | `ticker` | `{ text, label?, speed? }`: one story per line (up to 2000 characters), `label` = the box on the left ("BREAKING", "LIVE"), `speed` px/s at 1080p (40-600, default 160) | 12 s | none | a news ticker: a band at the bottom (or `zone: "top"`) with the stories scrolling across in a loop. Band height follows `style.size`; `zone: { x, y, w }` sets its length and position |
 | `credits` | `{ title?, entries }`: `entries` = `[{ role?, name }]` or strings `"Role: Name"` (up to 200) | 15 s | none | rolling credits: the title, then each role (small, the secondary line) above its name, rolling up through the frame over the element's length (lengthen it for a slower roll) |
 | `crawl` | `{ title?, text, tilt?, turn? }`: paragraphs up to 6000 characters, `tilt` 0-80 degrees (lean back, default 60; 0 = a flat roll), `turn` -60..60 degrees (twist left / right) | 20 s | none | an opening crawl: the text scrolls up and away on a plane in true perspective, shrinking toward the horizon and fading in the distance. Colour = `style.text`, else the highlight colour. Over footage with captions, `project.hide-captions` over its span (same for credits) |
+| `cardStack` | `{ title?, subtitle?, items: ({ text, tag? } \| "Tag: headline")[] (1-8), cues? }` or `cueWordIds` | 8 s | pop per card | a news recap: a heading pill (`title`, brand accent), a date / counter pill (`subtitle`), then one card per item (a small tag chip in the brand primary on ink, a bold headline up to 3 lines) landing on its word; earlier cards stay. Default box = the middle third (a full-height column on 16:9, the middle row on 9:16, where the cards go two across): the panel of a `podcast-three-column` section. One headline size for every card, shrunk until the stack fits. `style.surface` = the card colour, `style.highlight` = the heading pill |
+| `chapter` | `{ title?, date?, index?, total?, noun?, label?, align? }` (a title or a counter) | 6 s | whoosh (soft) | a chapter tracker: a counter pill (`"<noun> <index> of <total>"`, noun default `Chapter`, e.g. `Decision 1 of 3`; or `label` with `{n}` / `{total}` for other languages: `"Kapitel {n} von {total}"`) in the brand accent, beside a pill with the date (dimmed) and title in the brand primary (`style.surface`). Slides in from the left; home = a top-left badge (else bottom-left, clear of the face); `align: "center"` centres the row in its box |
 
 ### Creator effects (PandaStudio 2.1.47 and later, CLI / MCP 1.264.0+)
 
@@ -199,6 +201,54 @@ around elements and speaker stickers use the person matte: the preview shows
 "Preparing background" while it computes, the export runs it itself. Run
 `project.detect-face` (or `project.set-focal-point`) first so the cards,
 walls and panels centre on the face.
+
+### When a creator effect fits (one effect, one moment)
+
+Creator effects are not only for the "everything my editor can do" reel.
+Any edit can use one where a spoken moment asks for it, the way it would use
+a zoom or a keyword. Pick the effect from what is SAID on that line, anchor it
+on the word (`--wordId`), and leave it out when no line fits: a clean cut
+beats a decorative effect.
+
+| effect | the moment it fits | needs | not when |
+|---|---|---|---|
+| `reelWall` | the speaker talks about their own output or reach: posting every day, "I made 300 videos", their channel, "this is all me" | person matte, a medium shot with wall visible around them | a tight close-up (no wall to tile), two people in frame |
+| `cardFan` | a reveal of a set: "here are the five thumbnails", "these were the options", results or examples you have pictures of (`images`) | person matte, headroom above the head (top of head below ~25% of the frame) | no headroom; nothing to show (don't fan five copies of the speaker for a reveal of things) |
+| `orbit` | things around them: their tools or stack, clients, the people in their circle, "everything revolves around..." | person matte | a list longer than 6 (use `scrollList`) |
+| `polaroids` | memories and the past: "back in 2019", "when I started", a story with moments, with their own photos and `captions` | person matte | invented or generated photos presented as real memories |
+| `sticker` twin (`image: "@speaker"`, `twin: true`) | two sides of the speaker: "part of me thinks... the other part", me vs me, a debate with themselves | person matte | an actual second person is in the frame |
+| `wordWall` | the one word the video is about, a mantra or an obsession: "consistency, consistency, consistency" | person matte; one word or a 2-3 word phrase | a sentence; more than once per video |
+| `neon` | a name, a brand or the hook word; a late-night or "vibe" line | headroom for `layer: behind`, else front | long text (keep it to 1-3 words) |
+| `bloom` | a warm or emotional word: dream, love, beautiful, finally | nothing special | serious or bad news |
+| `scrapbook` | a playful, DIY or "secret" phrase, a collage or crafts topic | nothing special | a sober business point |
+| `keycaps` | typing, writing, code, a shortcut, a password, a short word they spell out | up to 24 letters | a long phrase |
+| `productCard` | ONLY when the speaker names a product or offer with a price or a call to buy | the real name and price from the speech | inventing a price; anything that isn't for sale |
+| `scrollList` | a long list said quickly: tools, songs, channels, accounts, "and a hundred more" | the items from the speech | 1-3 items (use `steps` or `card`) |
+| `splitScreen` | three versions or angles: "three ways to...", before / during / after, wide-medium-close for drama | a steady shot (it zooms the speaker's own frame) | a shaky or moving camera |
+| `ribbon` | the hook or a premium hero line, the open of a polished Short | person matte for `veil` | more than two in a Short |
+
+**Where they work.** They are built for vertical video of one person on
+camera. Behind and around effects (`reelWall`, `cardFan`, `orbit`,
+`polaroids`, twin stickers, `wordWall`, `behind`, `ribbon` with `veil`) cut
+the speaker out with the person matte: camera footage only, never a screen
+recording, and not while two people share the frame (podcast pair or grid
+layouts: use them on a solo section only). They need a steady camera: on a
+handheld shot stabilize first or pick a front effect. Run
+`project.detect-face` first so they centre on the face. On 16:9 long-form,
+`neon`, `bloom`, `scrapbook`, `keycaps`, `productCard` and `scrollList` sit
+fine beside the speaker; the behind effects need the speaker large in frame.
+
+**How many.**
+- A Short (15-60 s): 2-4 creator effects, never the same one twice, never two
+  in a row without at least 4 s of plain speaker between them, and none
+  stacked on a zoom, a slam or another graphic on the same beat.
+- Long-form (16:9, minutes long): 0-2 in the whole video, only at a real peak
+  (the hook, a chapter's big reveal). A talking-head explainer with none is
+  normal.
+- The "everything my editor can do" reel (`creator-effects` pack /
+  `creator-effects-short` recipe) is the one exception: an effect on almost
+  every beat, by design.
+- A style pack plans its own: inside a pack edit, don't add more on top.
 
 ### The creator-effects reel, one call per effect
 

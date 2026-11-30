@@ -56,40 +56,51 @@ intro/outro cards are still added ONLY when the user asked. If the user named a
 style without mentioning them, apply palette / pacing / captions / mid-roll
 graphics, and *offer* the music bed + intro/outro.
 
-## Anchoring — every transcript-derived region MUST be anchored
+## Anchoring — automatic from the edited time you pass
 
 Region positions are stored in **edited time**. When `transcript.remove-fillers`,
 `remove-silences`, `delete-words` or `find-replace` add trims, the edited-time
-map shifts, and a region authored against the previous edited time drifts (a
-"subscribe" lower third silently moves 800ms early because 800ms of "um"s
-before it got trimmed).
+map shifts. A region that only knew its edited time would drift (a "subscribe"
+lower third silently moving 800ms early because 800ms of "um"s before it got
+trimmed).
 
-**The fix is `--anchorSourceMs`.** When you derive `atMs` / `startMs` from a
-transcript word's source time, pass the same value as `--anchorSourceMs`. The
-region records its anchor in raw recording time and every later trim/speed edit
-rebases it back onto the anchor.
-
-v1.35.0+: every region is auto-anchored on creation even without
-`--anchorSourceMs` (the primitive back-computes an anchor from the resolved
-`atMs`). Still pass it when you have a transcript word in hand: it documents
-intent and skips a round trip. Legacy projects (schemaVersion < 4) are
-auto-migrated on the first mutation; `type: "free"` anchors are preserved as
+**Every add-* verb anchors the region itself.** It converts the `atMs` /
+`startMs`..`endMs` you pass (EDITED ms) into a source anchor under the current
+cut list, and every later trim/speed edit re-derives the region's position
+from that anchor. Pass edited ms (`editedStartMs` from `transcript.get`, the
+playhead) and nothing else; never compute source ms from the trim list by
+hand. `--anchorSourceMs` / `--anchorSourceEndMs` remain as an override when the
+moment you hold is a SOURCE time (a word's `sourceStartMs`): the region is then
+placed from the anchor. `type: "free"` anchors (set in the editor) are kept as
 opt-outs.
 
-| Verb | Anchor args | When required |
+| Verb | Anchored from | Override |
 |---|---|---|
-| `project.add-zoom` | `--anchorSourceMs`, `--anchorSourceEndMs` | Always when atMs comes from a transcript word |
-| `project.add-motion-graphic` | `--anchorSourceMs`, `--anchorSourceEndMs` | Same |
-| `project.add-lower-third` | `--anchorSourceMs`, `--anchorSourceEndMs` | Same |
-| `project.add-annotation` | `--anchorSourceMs`, `--anchorSourceEndMs` | Always when startMs comes from a transcript word |
-| `project.add-designed-segment`, `add-motion`, `add-adjustment`, `add-emoji`, `add-background-effect`, `caption.move` | `--anchorSourceMs` | Same |
-| `project.add-audio` | `--anchorSourceMs`, `--anchorSourceEndMs` | SFX pinned to a word. Not needed for background music: every audio overlay ripples with later cuts (a bed under a cut gets shorter, sounds after it move earlier, a sound inside it is parked until the content is restored) |
+| `project.add-zoom`, `add-motion-graphic`, `add-lower-third`, `add-emoji`, `add-title-behind` | `atMs` + `durationMs` | `--anchorSourceMs`, `--anchorSourceEndMs` |
+| `project.add-clip-transform-region` (layouts), `add-annotation` | `startMs`..`endMs` (ranged) | same |
+| `project.add-designed-segment`, `add-motion`, `add-adjustment`, `add-background-effect`, `caption.move` | `atMs` | `--anchorSourceMs` |
+| `project.add-mute-region`, `add-bleep`, Original voice regions | their span | (words for bleeps) |
+| `project.add-spotlight` (spotlight / blur / pixelate) | `atMs` + `durationMs` (ranged) | `--anchorSourceMs`, `--anchorSourceEndMs` |
+| `project.add-audio` (music, voice, SFX) | `startMs`..`endMs` | `--anchorSourceMs`, `--anchorSourceEndMs`, any kind |
 
-Free-floating is OK when the user placed a region by edited time (an outro
-card in "the last 5 seconds"). `anchorSourceMs` is global source time (ms from
-recording start): in multi-clip projects sum the preceding clips'
-`sourceDurationMs`. Verify with `timeline.source-to-edited`. Verbs WITHOUT an
-anchor (`add-transition`, region edits) need a pre-converted edited time.
+Audio overlays ripple: an overlay under 3 s (a sound effect) gets a point
+anchor and moves with its moment; a longer one that ends inside the video (a
+music bed, a voice-over) gets a ranged anchor, so a cut inside it shortens it
+and it plays straight across the join; a bed that runs past the end of the
+video keeps a point anchor and shifts with its start. An overlay whose content
+is cut is parked and comes back when the content is restored.
+
+Focus regions follow what they cover: a cut before one moves it, a cut inside
+it shortens it, a cut over all of it removes it. One drawn in the editor (no
+anchor yet) is anchored where it sat just before the first cut that moves it;
+`project.update-spotlight` moving one re-stamps its anchor. Face-tracking
+keyframes stay relative to the region start, so re-run
+`project.track-focus-face` if a cut lands inside a tracked blur.
+
+Not anchored: `add-transition` (it sits on a cut) and `add-fx` (a grain over
+the whole video stays put). Place those after the cuts are final. Check any position with
+`timeline.source-to-edited` / `timeline.edited-to-source`, or the whole layout
+with `project.timeline-summary`.
 
 ## The runbook (ordered — do not rearrange)
 
@@ -129,14 +140,14 @@ fi
 #    twitch. Don't stack zooms within 5 s of each other.
 #    Shot selection: punchy claims, specific numbers, opinionated statements
 #    ("the best", "most people don't know"), pivots ("but here's the thing").
-#    ALWAYS pass --anchorSourceMs when atMs comes from a transcript word.
+#    atMs = the word's editedStartMs; the zoom is source-anchored from it.
 pandastudio project.add-zoom --id=$ID \
-  --atMs=<wordStartMs> --anchorSourceMs=<wordStartMs> --durationMs=7000 --depth=2
+  --atMs=<wordEditedStartMs> --durationMs=7000 --depth=2
 # Sustained held zoom for a sub-topic
 pandastudio project.add-zoom --id=$ID \
-  --atMs=<sectionStartMs> --anchorSourceMs=<sectionStartMs> --durationMs=15000 --depth=2
+  --atMs=<sectionEditedStartMs> --durationMs=15000 --depth=2
 # Reveal (1-2 per video max)
-pandastudio project.add-zoom --id=$ID --atMs=<ms> --anchorSourceMs=<ms> \
+pandastudio project.add-zoom --id=$ID --atMs=<editedMs> \
   --durationMs=6000 --depth=5 --soundUrl=bundled:sound/dramatic-whoosh --soundVolume=0.7
 
 # 3. POLISH — skip by profile: `shorts` no lower thirds; `loom` skips 3b + 3c.
@@ -154,7 +165,7 @@ fi
 # 3b. Lower third at first mention of a person/product (NOT shorts/loom)
 if [ "$PROFILE" = "youtube-long" ] || [ "$PROFILE" = "linkedin" ]; then
   JOB=$(pandastudio project.add-lower-third --id=$ID \
-    --name="<name>" --title="<role>" --atMs=<ms> --anchorSourceMs=<ms> \
+    --name="<name>" --title="<role>" --atMs=<editedMs> \
     --json | jq -r '.data.jobId')
   pandastudio job.wait --id=$JOB
   # Captions on? Lift them clear for exactly its span (2.0):
