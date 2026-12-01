@@ -188,6 +188,11 @@ registration, no randomness.
 - Narration: if the user wants VO, generate it FIRST
   (`media.generate-narration`) and time each scene's caption + drawing to its
   line. Marker SFX at each scene start either way.
+- This file is the hand-built scene flow (scenes are main-track clips). The
+  whiteboard-explainer RECIPE runs the faceless-long style pack in board mode
+  instead: there the narration IS the main track (`project.add-clip` the
+  audio file(s), then `transcript.transcribe`), never a voice track, and the
+  pack draws the boards over it.
 - The user's OWN narration (they recorded it, or gave a file): `project.add-voiceover
   --audioPath` first (`job.wait`), then one scene per returned beat, each
   rendered at 30 fps for exactly `beat.durationMs` (whole frames, so laid end

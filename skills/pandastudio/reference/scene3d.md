@@ -1,4 +1,4 @@
-# 3D scenes (`motion.render-scene`)
+# 3D scenes (`motion.render-scene`, `motion.place-scene`)
 
 A 3D scene is a three.js world described as JSON: clay or toon set pieces on a
 stage (an open book, a desk, a plinth), worlds that pop in and out, the user's
@@ -61,9 +61,12 @@ edit a block's params and render again). Mix them with your own shots.
   point or metres. It sets the field of view and a matching depth blur
   (path traced: applied after denoising).
 - `shot.exposure` per shot (a bright backdrop shot after a photoreal room).
-- Screens with `lit: false` show the image's exact pixels (no light, tone
-  curve or glow): the default for `window`, use it for phones and logos on
-  a backdrop. Device screens in a lit room stay lit and get a glass coat
+- Screens with `lit: false` show the image's exact pixels (no light, fog,
+  exposure, tone curve, grade or glow, in raster and path-traced shots alike;
+  AgX no longer greys them): the default for `window`, use it for phones and
+  logos on a backdrop. `background: "transparent"` on a screen shows only its
+  pictures (a logo with `fit: "contain"`: no plate, the logo's own aspect;
+  the end-card block does this). Device screens in a lit room stay lit and get a glass coat
   that reflects the room (`glass: false` to drop it).
 
 ## Devices, windows and props
@@ -109,9 +112,57 @@ edit a block's params and render again). Mix them with your own shots.
 5. Sound: `media.compose-soundtrack` with cues on the shot cuts (whoosh),
    the set pops (pop, repeat), clicks, typing and ticks (shimmer); pass the
    audio as `audioPath`.
-6. `motion.render-scene` → `job.wait` → place it (`project.add-motion-graphic`
-   with the jobId) or hand over the MP4. Keep `scenePath`: to change anything,
-   edit that file and render again with `--scenePath`.
+6. Put it on the timeline. **A path-traced scene goes on as a live draft
+   first, never as a render** (see "Draft first" below): `motion.place-scene`.
+   A raster-only scene (no `render: "path"` shot) may still render straight
+   away: `motion.render-scene` → `job.wait` → place it
+   (`project.add-motion-graphic` with the jobId) or hand over the MP4. Keep
+   `scenePath`: to change anything, edit that file and place (or render)
+   again with `--scenePath`.
+
+## Draft first: a scene on the timeline before any render
+
+A path-traced scene takes minutes to hours to render (or costs money on the
+farm), so the user sees it in the editor first and only the approved scene
+renders in Final.
+
+- `motion.place-scene { scene | scenePath, atMs }` puts the scene on the
+  timeline as a **live graphic with no render**: the editor draws it live
+  in **Draft** (the raster look: path-traced shots drawn raster) together
+  with the other layers, following the playhead. Preview = render: what the
+  user scrubs in Draft is what a draft export renders. Returns
+  `{ overlayId, scenePath, mode, live: true, posterPath, durationMs, pathTraced }`.
+- The graphic's mode is `draft` (live, the default) or `final` (path traced,
+  seconds to minutes a frame). Final is not live: the editor keeps showing
+  the draft look, with "Preview Final at the playhead" stills of single
+  moments. Switch with `motion.place-scene { overlayId, mode }` (no render).
+  **Export renders each live graphic in its mode**; a Final one over 2
+  minutes makes `export.start` return `final_scenes_need_confirm` with the
+  estimate until the user agrees (`confirmFinalScenes: true`).
+- The user scrubs and gives feedback: the editor's "Tell the AI about this
+  moment" sends you their note, the timeline and scene time, a frame, the
+  `overlayId` and the `scenePath`. Fix the scene and update the graphic in
+  place: `motion.place-scene { overlayId, scenePath }` (timing, position
+  and size stay; it stays live, nothing renders).
+- The flow for a path-traced scene, in order:
+  1. write the scene, check `motion.scene-stills` (draft framing);
+  2. `motion.place-scene`, tell the user it is live in the editor and ask
+     them to scrub it and say what to change;
+  3. fix and place again with `overlayId` until they are happy;
+  4. **Final stills of the key moments** (`motion.scene-stills` at those
+     times; they are path traced) for the user's approval: light, glass,
+     liquids and skin only show right in Final;
+  5. `motion.render-scene-graphic { overlayId, mode: "final", estimate: true }`
+     and tell the user the minutes;
+  6. render: on this computer with their yes
+     (`motion.render-scene-graphic { overlayId, mode: "final", confirm: true }`),
+     or offer the farm (`farm: {}` returns the quote; render only with their
+     yes to the price, see "Render farm"). `job.wait`: the video is swapped
+     in place, the graphic is then a normal rendered graphic whose scene is
+     still editable (placing it again makes it live again).
+  Or leave it in Final and let the export render it (after the confirm).
+- A raster-only scene can render directly (`motion.render-scene`), or be
+  placed live too when the user wants to scrub it first.
 
 ## Units and conventions
 
@@ -233,7 +284,8 @@ Launch films need it: `look: { post: { motionBlur: 0.6, samples: 5, bloom: { str
 - **Motion blur**: several moments inside each frame's shutter, only when something
   moves (the camera, an object arriving or leaving, keys), so holds stay fast.
   Fast camera moves and things flying in (`enter: { style: "fly", from, roll }`) are
-  what make it feel filmed.
+  what make it feel filmed. The shutter never reaches across a shot cut: a hard
+  cut stays clean (no double exposure of the two shots).
 - **Depth of field**: a shot's `dof: { aperture: 0.15-0.3, focus }` (focus: a point,
   an object id or a distance; default the camera's look point; a camera key's
   `focus` moves it). Keep it subtle on screens people must read.
@@ -425,8 +477,10 @@ reads as a render.
   screen text sharp). Raise samples only for glass close-ups.
 - 3D type (`text3d`) glows as a light in the room; keep it off bright screens
   (green type over a white UI is unreadable) and clear of props in front.
-- Cost: measure it. `motion.render-scene` with `estimate: true` times two real
-  frames on this computer and returns `estimatedMinutes` without rendering;
+- Cost: measure it. `motion.render-scene` (or, for a placed graphic,
+  `motion.render-scene-graphic`) with `estimate: true` times a frame
+  in every shot (path-traced shots twice) on this computer and returns
+  `estimatedMinutes` (and `estimatedSecondsRange`) without rendering;
   tell the user before anything over a few minutes. Measured: about 7 s a
   1080p frame on Apple silicon (8 s of video, about 25 minutes), about 45 s
   on Intel laptop graphics under Windows (8 s, about 3 hours: there, render
@@ -434,6 +488,19 @@ reads as a render.
   opening). Check framing with `motion.scene-stills` first (they path-trace
   too), render once. Keep path-traced shots to the moments that need them
   (the opening) and raster the rest.
+- Slow frames: one path-traced frame may take as long as its samples, haze,
+  caustics and size call for (the limit scales with them, up to about 47
+  minutes a frame for a hazy 1080p room). If a frame still runs out, the
+  error says "A path-traced frame was still drawing ... after N min": lower
+  `look.path.samples` (24-32 with the denoiser is usually clean), drop
+  `look.haze` or `caustics`, render smaller, or use `farm`. Never just retry
+  the same scene.
+- Raster scenes on a slow computer (software WebGL, Windows laptops): a 3D
+  scene builds its whole world while the page loads, so renders run at most
+  2 capture browsers side by side and retry once with 1 when one is too slow
+  to start. If it still fails, the error says "The page did not finish
+  loading ...": render at 1280x720, set `look.post.motionBlur: false`, use
+  fewer heavy pieces (physics drops, smoke, cloth, scatter), or use `farm`.
 - Holds are cheap: when nothing changes from one frame to the next, the
   render averages them (`look.path.temporal`, on), so a still moment gets
   cleaner and steadier the longer it lasts.
@@ -641,19 +708,31 @@ renders, with the closest match suggested.
 - `motion.render-scene { ..., farm: { gpus: 4, gpu: "NVIDIA GeForce RTX 4090" } }`
   returns a quote and rents nothing: the GPU (the asked one if Runpod has one
   free, else the next in-stock render GPU, said in `substitute`), `gpuId`,
-  price an hour, estimated minutes and cost, and the account balance (with a
-  `warning` when it may not cover the render). Tell the user the price; only
+  price an hour, `estimatedMinutes` and `estimatedCost` with a `range`
+  (`range.cost: [low, high]`), how many frames are path traced, and the
+  account balance (with a `warning` when it may not cover the render). The
+  quote times a frame in every shot here and splits the frames so each GPU
+  gets the same work (path-traced frames cost far more than raster ones);
+  after each farm render it learns that GPU's speed (`calibrated: true`), so
+  later quotes narrow. Tell the user the cost and its range; only
   with their yes call again with the same farm plus
   `gpu: quote.gpuId, maxPricePerHour: quote.pricePerHour, confirm: true`.
   If that GPU sells out meanwhile, pods start on another in-stock render GPU
   priced at or under `maxPricePerHour`, never above. The render splits across
-  the GPUs, the pieces are joined, and the pods are always deleted. The price
+  the GPUs, the pieces are joined, and the pods are always deleted. The
+  scene's fonts (Poppins, any `font`, block HTML, the user's own imported
+  fonts) travel with the job, so farm text matches a local render. The price
   is charged to the user's Runpod account; `cloud: "COMMUNITY"` is cheaper
   and less reliable than the default `SECURE`.
 - The key comes from the Runpod console: Settings > API Keys (Read/Write), with
   credit added under Billing.
 - `farm: { endpoint, token }` renders on a worker the user runs themselves
   (the scripts/render-farm image on any NVIDIA machine): no quote needed.
+- A placed graphic renders on the farm the same way:
+  `motion.render-scene-graphic { overlayId, mode: "final", farm: {} }` is the
+  quote; with the user's yes, the same call with
+  `farm: { gpu: quote.gpuId, maxPricePerHour: quote.pricePerHour }, confirm: true`
+  renders and swaps the video in place. Never start it unasked.
 
 ## Texts and the end card
 
@@ -665,11 +744,15 @@ brand's real logo (an `<img>` with an absolute path) and CTA. No scripts.
 
 ## The live 3D view in the editor
 
-When the user selects a 3D scene graphic on the timeline, Edit graphic shows
-the scene running live in draft (raster, fast) at the playhead, the same
-checks the stills return for that moment, and a button that renders the
-final (path-traced) look of that frame. Point users there to scrub and look;
-edits still go through the scene file and motion.render-scene.
+A graphic placed with `motion.place-scene` is live on the editor's stage
+itself, layered with everything else. When the user selects a 3D scene
+graphic, Edit graphic shows its mode (Draft / Final), whether it is live or
+rendered, "Render Final" (the estimate, then this computer or a farm quote
+the user approves), "Tell the AI about this moment", the scene running live
+in draft with the checks the stills return for that moment, and a button
+that renders the final (path-traced) look of that frame. Point users there to
+scrub and look; scene edits still go through the scene file and
+`motion.place-scene` (or `motion.render-scene` for a finished video).
 
 ## Checks before the render
 

@@ -13,7 +13,7 @@ pandastudio recording.list-sources --json
 # 2. start (defaults to the primary display; pass --source to pick a window/display)
 pandastudio recording.start --json                          # whole primary display
 pandastudio recording.start --source="window:123:0" --json  # just that Chrome window
-#   → { recordingId, screenPath, freeDiskMb, lowDisk }
+#   → { recordingId, screenPath, freeDiskMb, lowDisk, diskWarning? }
 
 # 3. …now do the thing you want to capture (click through the app, etc.)…
 
@@ -37,8 +37,10 @@ Notes:
   call `recording.stop` first.
 - **No mic on this path.** Only screen (and optional `--systemAudio=true`).
   Record clean, then add narration with `media.generate-narration`.
-- **Low disk:** if `recording.start` returns `lowDisk: true` (under 10 GB free),
-  tell the user BEFORE a long capture. A recording writes continuously, and
+- **Low disk:** if `recording.start` returns `lowDisk: true` (under 30 GB free
+  on macOS, 10 GB on Windows), tell the user its `diskWarning` BEFORE a long
+  capture. On a tight disk macOS clears space in the background, and that can
+  stop the screen capture partway through while camera and mic keep going;
   running out of space part-way through loses the take.
 - **Encoder can't start (some Windows laptops with two graphics cards):**
   `recording.start` fails with a message saying the screen video encoder
@@ -65,7 +67,10 @@ Notes:
   ```
 
   Recovery lines the mic and camera up with the screen from the start times
-  recorded during the take. `screenBackend: "legacy"` entries come from older
+  recorded during the take. An unfinished recording's `health` can include
+  `stream-stalled`: the camera or mic stopped reaching the disk part-way (the
+  recorder bar froze or its recorder failed), so that track is shorter than
+  the screen. Tell the user which track and from when. `screenBackend: "legacy"` entries come from older
   builds; the user recovers those from the home screen.
 - **Countdown:** `recording.start --countdownSeconds=3` shows a 3-2-1 overlay
   (0-10 s, default 0) before capture starts. Use it when the USER is about to

@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.385.0 -->
+<!-- version: 3.386.0 -->
 
 # PandaStudio
 
@@ -127,7 +127,12 @@ fall back to cutting by transcript gaps.
 >   product's screen standing in the world, a cursor clicking, worlds popping
 >   in and out): `motion.render-scene` from a JSON scene and the user's
 >   screenshots, checked with `motion.scene-stills`; kinds and starter scenes
->   in `motion.scene-kit`. The same verb makes **photoreal** product films
+>   in `motion.scene-kit`. **A path-traced scene goes on the timeline as a
+>   live draft first** (`motion.place-scene`: no render, the editor draws it
+>   live, the user scrubs and gives feedback, export renders it in its mode
+>   draft | final); Final stills of key moments for approval, then
+>   `motion.render-scene-graphic` (estimate first, then this computer or the
+>   farm with an approved price). The same verb makes **photoreal** product films
 >   (a sunlit room, a laptop flying in, glowing type in the air): path-traced
 >   shots, a `room` built from a floor plan with real windows, desk props,
 >   furniture (sofa, armchair, cushions, throw, tables, chairs, lamps, plants,
@@ -491,7 +496,7 @@ Area recording: `recording.start --area='{"displayId":1,"x":100,"y":80,"width":6
 `recording.list-sources` → `recording.start [--source=window:…]
 [--countdownSeconds=3]` → do the thing → `recording.stop --name=…` (finalizes
 the MP4 and creates a project). One recording at a time, no mic on this path
-(add narration after), surface `lowDisk: true` and any `warnings`. A missing OS
+(add narration after), surface `lowDisk: true` (say its `diskWarning`) and any `warnings`. A missing OS
 Screen Recording grant returns a clear error you can't fix for them.
 `recording.get-countdown` / `set-countdown` read or change the HUD countdown.
 Recording one window: `--windowSize=16:9|9:16|…|1080p` resizes it first and
@@ -2302,7 +2307,7 @@ and what the edit contains, with Open in PandaStudio. So after `preview_show`
 there, summarise in a line or two instead of describing every frame. Other
 clients (CLI, Cursor, the in-app chat) get the same JSON as always.
 
-`preview.show --id [--atMs=17000 --autoplay=true]` shows and focuses the editor, waits for project/media readiness, seeks within one frame, and optionally starts playback (default false). Returns `playheadMs` and `playing`; a failure reports actual state.
+`preview.show --id [--atMs=17000 --autoplay=true]` shows and focuses the editor, waits for project/media readiness, seeks within one frame, and optionally starts playback (default false). Returns `playheadMs` and `playing`; a failure reports actual state. `pictureVisible: false` with a `warning` (also on `preview.seek`) means the editor preview can't decode that clip's video on this computer (often an HDR / 10-bit HEVC phone clip on Windows): the stage says so and a playable copy is being prepared. Tell the user what the warning says; never report the edit as on screen. `project.render-frame` and exports are not affected.
 `project.add-clip --id=<uuid> --media=<path> --atMs=3000 --replaceToMs=5000` replaces that edited range. Partial cuts remain trims; fully trimmed clips are removed and overlapping or adjacent trims are merged. Existing affected projects are normalized in memory when loaded and persisted through the normal editor save path.
 
 `preview.seek --atMs`, `preview.hide`, `preview.list`. Call `preview.show` after
@@ -3251,6 +3256,10 @@ Rules:
   spoken word), and emphasis (key-word) styling is not carried over. Chinese,
   Japanese and Thai page by phrase. Bleeps mask the original's words only:
   check the translated line where a word is bleeped.
+- **Imported subtitle tracks** (`transcript.import --as=translation`) keep
+  the file's own timing: each line shows whole on screen (wrapped to fit, also
+  in 9:16) for its whole time range, less any cuts; words-per-line does not
+  split it. Don't rebuild imported lines as text annotations.
 - **Subtitle files** are timed to the EDITED video. `grouping=lines`
   (subtitle-sized, up to two rows of 42 characters) is what YouTube and players
   want; `grouping=captions` (default) mirrors the on-screen pages line for line.
@@ -3542,7 +3551,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - [`reference/launch-video.md`](reference/launch-video.md) — launch and promo films with the HyperFrames craft, catalog and `motion.render-film`.
 - [`reference/saas-launch-film.md`](reference/saas-launch-film.md) — the launch-film recipe and the `lf-kit.js` kit with a snippet per primitive.
 - [`reference/whiteboard-style.md`](reference/whiteboard-style.md) — the whiteboard / hand-drawn explainer design system.
-- [`reference/scene3d.md`](reference/scene3d.md) — 3D scenes (`motion.render-scene`): pop-up worlds, photoreal path-traced rooms, product screens with cursor and overlays, camera shots, headlines, the CC0 asset library (`motion.scene-library`), characters that act and talk (`motion.scene-character`).
+- [`reference/scene3d.md`](reference/scene3d.md) — 3D scenes (`motion.render-scene`; live drafts on the timeline with `motion.place-scene`, rendered in place with `motion.render-scene-graphic`): pop-up worlds, photoreal path-traced rooms, product screens with cursor and overlays, camera shots, headlines, the CC0 asset library (`motion.scene-library`), characters that act and talk (`motion.scene-character`).
 - [`reference/house-style.md`](reference/house-style.md) — neutral design tracks when the brand kit is partial.
 - [`reference/video-authoring.md`](reference/video-authoring.md) — 9:16 camera-only, 9:16 screen + PiP, 16:9 side-overlay authoring modes, safe zones, audio sync, frame verification.
 - [`reference/shorts.md`](reference/shorts.md) — export → vertical clips, the 9:16 playbook, 9:16 layouts, auto-reframe, batch.
