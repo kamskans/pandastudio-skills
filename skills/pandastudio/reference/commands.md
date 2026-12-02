@@ -764,6 +764,17 @@ Returns `{ path, pinned: [{id, row, lane}], timelineLanes: {media, audio}, revis
 | `routine.runs` | `routineId` (req), `limit` | Run history with reports. |
 | `routine.activity` | — | Every routine's runs from the last 14 days in one feed, the board cards each added, what waits for the user, and how many are new since they last looked (2.1.90+). |
 | `routine.delete` | `routineId` (req) | Delete (confirm card). |
+| `a2a.result` | `taskId` (req), `summary` (req), `files[]` | Finish a job another agent on this Mac handed you; sent back when the turn ends. |
+| `a2a.ask` | `taskId` (req), `question` (req) | Ask that agent for what you need (input required); end the turn. |
+| `a2a.tasks` | `limit` | Jobs other agents handed you, newest first. |
+| `a2a.peers` | none | Agents on this Mac that take jobs, with their skills. |
+| `a2a.send` | `peerId` (req), `text` (req), `skill`, `files[]`, `taskId` | Hand a job to another agent (only when the user asked or agreed). |
+| `a2a.task` | `peerId` (req), `taskId` (req) | Check a job you handed out. |
+| `agent.persona-get` | none | The user's editor persona: name, character, tone, always/never rules, what to call them, proactivity, quiet hours. |
+| `agent.persona-set` | `name`, `character` (panda, fox, owl, cat), `tone` (friendly, direct, hype, calm), `toneNotes`, `always[]`, `never[]`, `userName`, `proactivity` (quiet, balanced, hands-on), `quietHours {enabled,start,end}`, `showCharacter`, `met` | Change the editor's persona when the user asks; lists replace the whole list. |
+| `agent.remind` | `text` (req), `at` (req, ISO 8601), `projectId` | A reminder on Home at that time, with a desktop notification. |
+| `agent.feed-list` | `limit` | What the editor said on its own on Home lately, plus pending reminders. |
+| `agent.feed-dismiss` | `id` (req) | Remove a feed item; a dismissed suggestion never returns. |
 | `memory.save` | `note` (req), `kind` (notes, profile) | Save a stated preference (notes) or who the creator is (profile) for every future chat. Refused over budget with the current entries. |
 | `memory.replace` | `entryId` (req), `note` (req), `kind` | Rewrite one entry by id (correct, or merge to stay under budget). |
 | `memory.suggest` | `note` (req), `reason`, `kind` | In-app only: a "Remember this?" card for a preference you noticed. |

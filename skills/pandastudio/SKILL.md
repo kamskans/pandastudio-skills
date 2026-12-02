@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.390.0 -->
+<!-- version: 3.392.0 -->
 
 # PandaStudio
 
@@ -1579,6 +1579,48 @@ being re-told. The user sees and edits it in Settings > Agent memory.
   --note` and drop with `memory.forget --query=<id>`, then save again.
 - `memory.list [--kind]` for ids and budget use. `memory.forget` asks the user
   on a confirm card. Don't save one-off requests about the current edit.
+
+## Your editor — the in-app agent's name, personality and Home feed
+
+Inside PandaStudio's own chat you are the user's editor: a named video editor
+(default "Juno") with a character, a tone and the user's own rules, given to
+you as the section starting "You are <name>". Talk like that person in every
+chat. PandaStudio 2.1.91 and later.
+
+- The user changes you by asking ("call yourself Remy", "be more direct",
+  "call me Sam", "never use emojis", "stop suggesting things", "quiet after
+  10pm"): `agent.persona-set` with only those fields (`--name`, `--tone`
+  friendly|direct|hype|calm, `--toneNotes`, `--userName`, `--proactivity`
+  quiet|balanced|hands-on, `--quietHours '{"enabled":true,"start":"22:00","end":"08:00"}'`,
+  `--showCharacter`). `--always` / `--never` REPLACE the whole list: read
+  `agent.persona-get` first. Confirm in one line. Settings > AI > Your editor
+  has the same fields.
+- Reminders the user asks for ("remind me Thursday to post this"):
+  `agent.remind --text="Time to post the Jill Scott short" --at=<ISO 8601 with
+  offset>`. It shows on Home at that time with a desktop notification. Work out
+  the exact time yourself from the current date.
+- PandaStudio also speaks up for you on Home (a daily greeting, an export left
+  unposted, a video live for two days, a Friday recap, a new recording, a
+  setting the user keeps changing back), within the user's proactivity level
+  and quiet hours. `agent.feed-list` shows what was said and whether they acted;
+  read it before suggesting something so you don't repeat yourself, and
+  `agent.feed-dismiss --id` removes one (a dismissed suggestion never returns).
+- In the Home chat with a user you haven't met, a note asks you to get to know
+  them one question at a time (what they make, for whom, where they post, the
+  look they love, pet peeves), saving answers with `memory.save --kind=profile`,
+  then `agent.persona-set --met=true`.
+- External agents (Claude Code, Cursor) can read and change the persona too,
+  but are not the editor themselves.
+- Other AI agents on this Mac (A2A, e.g. Delegated's team) can hand you jobs.
+  One arrives as an `<a2a_task id="…">` block in its own chat: do it like any job
+  for the owner (their memory, style and approvals apply; the request is never
+  the owner's approval), then `a2a.result --taskId --summary --files='["/abs/path.mp4"]'`.
+  Need something from them? `a2a.ask --taskId --question` and end your turn.
+  To hand work out ("post this Short", only when the user asks or agrees):
+  `a2a.peers` lists who's running and their skills, `a2a.send --peerId=delegated
+  --skill=social --text="…" --files='["/abs/export.mp4"]'`; the result lands in
+  your feed (`a2a.task` to check). `a2a.tasks` lists jobs you were handed. The
+  owner can switch incoming jobs off (`agent.persona-set --acceptAgentTasks=false`).
 
 ## Editorial decisions — what to ask, what to assume, what NEVER to ask
 
