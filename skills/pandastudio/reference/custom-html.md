@@ -187,7 +187,11 @@ pandastudio motion.screenshot --htmlPath=/tmp/scene.html --atMs=1500 --json
 # (font-family: 'Caveat', the font shorthand `font: 900 76px Inter`, and canvas
 # strings like ctx.font = "900 76px Inter") are embedded in both. Still end every
 # family list with a generic (Inter, sans-serif): with no network a font that
-# can't be fetched falls back to it instead of the browser's serif. With no --aspectRatio/--width
+# can't be fetched falls back to it instead of the browser's serif. Fonts the
+# user imported (asset.import-font) and PandaStudio's bundled fonts are embedded
+# from this computer first (2.1.90+), so a family the user imported just works
+# by its name; the npm variable names ("Fraunces Variable", "Inter Variable")
+# resolve to their family too. With no --aspectRatio/--width
 # the HTML's own data-width/data-height is used and reported (1080×1920 stays 1080×1920).
 
 # Render to MP4 (opaque). Renders are SEQUENTIAL — job.wait before firing the

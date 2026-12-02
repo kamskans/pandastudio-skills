@@ -137,7 +137,7 @@ start a new page, so they never show before they are said.
 - `glowStack` is the short-form headline look: the first word of each caption sits small and white on top, and the rest renders big in heavy Poppins with a glowing yellow-to-orange gradient; each word pops in as it's spoken. Use `--wordsPerLine` 3-4 so each caption reads as lead-in + key phrase. `caption.set-style --highlightColor` swaps the gradient for a solid accent.
 - `editorial` is a magazine-emphasis style: the word being spoken RIGHT NOW renders large (and takes an accent color) while the rest of the line shrinks, so one big word sweeps across the line in time with the speech. Best with short `--wordsPerLine` (4-6) so each line reads as a headline. Great for talking-head explainers and punchy hooks.
 
-## AI metadata (uses bundled local LLM)
+## AI metadata (the user's connected AI; the bundled local model is the fallback, 2.1.90+)
 
 ```bash
 pandastudio llm.generate-title --id=$ID --json
@@ -195,7 +195,7 @@ and offer the fallback: they give you an image of their own and you set it with
     {excitement (default), shock, delight, awe, curiosity, pride, determination,
     relief}; `layout` ∈ {reaction-split (default), subject-hero, before-after,
     big-face, product-only, versus}. `product-only`/`versus` ignore the person.
-  - **Auto:** omit subject/hook and the local LLM suggests the brief from the
+  - **Auto:** omit subject/hook and the AI (connected first, local fallback) suggests the brief from the
     transcript (needs a transcript).
   - `--prompt="…"` overrides everything with a verbatim prompt. `--referenceImagePath=…`
     is the person's face (passed as input_images; skipped for person-less layouts).

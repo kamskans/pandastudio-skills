@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.386.0 -->
+<!-- version: 3.390.0 -->
 
 # PandaStudio
 
@@ -674,6 +674,21 @@ approve → post. You fill and drive it; the user approves.
   the outlier and its why line come along as the card's source. Spread them
   over the week with `--date` / `--time` (one per day suits most creators;
   post times the user's audience is awake, default 09:00 or 18:00).
+- From a tracked competitor's breakout (2.1.90+): `board.add --breakoutId=<id
+  from ideas.scan / ideas.competitors> --title --angle --hook --why="<the
+  pattern, one line>"`; the card shows "From a 4.2x breakout on <channel>".
+- In a routine run, every `board.add` passes `--routineRunId=<the run id the
+  run prompt gives>`: the card shows which routine added it, the run records
+  its cards, and Home's Routines panel and the run's notification open This
+  week on them. Routines add ideas to the tray (no date) unless their
+  instructions say to slot them.
+- A card the user added with only a title (typed, or Add to board in Find
+  ideas, which copies the outlier's title): `board.fill --cardId` has their
+  connected AI write the empty angle, hook, notes and caption, plus a title
+  of their own in place of a copied one (2.1.90+; `--overwrite` rewrites
+  fields that have text). The board does this by itself right after the
+  user adds an idea, and the card dialog has Fill in with AI. When you add
+  a card yourself, write the fields in `board.add` instead.
 - Make it: `board.make --cardId` creates the card's project (or links one
   with `--projectId`). Then record (`recording.*`, `recording.browser-demo`
   for product demos) or edit as usual. When that project is exported, the
@@ -686,7 +701,8 @@ approve → post. You fill and drive it; the user approves.
   post even if the computer is off); YouTube goes out from PandaStudio at the
   slot time (if the app was closed then, as soon as it opens).
 - A weekly routine template `plan-next-week` (Sunday 18:00) does the ideas
-  part on its own: `routine.templates`, then offer it.
+  part on its own: `routine.templates`, then offer it. The Monday competitor
+  scan (`weekly-competitor-scan`) puts its 3 ideas in the tray too (2.1.90+).
 - `board.remove --cardId` takes a card off (confirm first; project and export
   stay). A queued post can't be removed until it has gone out.
 
@@ -1535,9 +1551,16 @@ for something recurring ("every Monday...", "whenever I finish a recording...").
   (run now), `routine.pause` / `routine.resume`, `routine.update` (name and
   notify apply at once; a new prompt, trigger, precheck or autonomy waits on a
   card for the user), `routine.delete` (confirm card).
+- "How did my routines do?" / "what ran this week?": `routine.activity`
+  (2.1.90+) is every routine's runs from the last 14 days in one feed (Home's
+  Routines panel): status, report, chat, the board cards each run added
+  (`boardCardIds`), what waits for the user, and `unseen` (new since they
+  last looked).
+- Ideas a run finds go on This week as idea cards (`board.add` with the run's
+  `--routineRunId`, no date), in either mode; the user sees them marked new.
 - Routines run while PandaStudio is open (or in the menu bar). Runs missed
   while it was closed catch up once if under 24 hours late; older ones are
-  recorded as missed.
+  recorded as missed, and the user gets a notification and a Run now on Home.
 
 ## Memory — remember preferences across chats
 
@@ -2659,6 +2682,37 @@ title card. No image connector? Ask the user for their own images (one per
 beat) instead of stopping (see "Images"). Full pipeline + example:
 media-generation.md "Faceless videos".
 
+## 2D cartoon sketches — drawn characters that talk
+
+"Make a cartoon / a skit / a sketch with two characters / an animated explainer
+with characters" = `sketch.*`: flat cartoon people drawn in code, every line
+spoken by an on-device voice with lip sync, 1920x1080. Free, offline, no image
+or video connector. Not for photoreal or AI-generated video.
+
+1. **Cast.** No characters described → `sketch.starters` and show its
+   `picture` (twelve ready characters, each with its own Kokoro voice); `copy`
+   the ones picked. Described someone → `sketch.character --id --fields
+   [--from=<starter>]`, then LOOK at the returned `sheet` and fix anything that
+   could be misread. `sketch.options --kind=hair|face|props|rooms` draws choices;
+   `sketch.list` shows the cast (`--cast=true` side by side).
+2. **Script first.** An idea → write a short script and agree it with the user;
+   their own script → keep their words, fill in room, shots, faces, pauses.
+   `sketch.script --sketch=<json>` returns it as readable `text` with its
+   length: show that, never the JSON.
+3. **Render.** `sketch.render --sketch=<json> [--draft=true]` (ASYNC → job_wait).
+   Look at `contactSheet` before showing anything. A full render becomes a NEW
+   project whose transcript is the spoken words (captions and recipes work at
+   once); `--projectId` adds it as a clip; `sketch.say` is one quick line.
+4. **Report honestly.** Pass on `lipSync.notReady` / `flagged`, the `listen`
+   lines, `voice.assigned` (voices picked for characters that had none), and say
+   you cannot hear the mix.
+
+Voices: `kokoro:<id>` (default, English), `yourvoice:<id>` (the user's own
+cloned voice, 44 languages), `elevenlabs:<id>` ONLY when the user asks (cloud,
+billed to them), `none`, or `"audio"` (their recording) on a line. Formats,
+rooms, faces, gestures, reactions and the direction notes:
+[`reference/sketches.md`](reference/sketches.md).
+
 ## Images — the user's own connector first, their own pictures as fallback
 
 `media.generate-image --prompt [--aspectRatio=1:1|3:2|2:3|4:3|3:4|16:9|9:16]
@@ -3199,8 +3253,9 @@ the 2-word default; `emphasisKinds` styles numbers / brands / concepts apart,
 words are the KEY words; `--kind=brand` names the kind), `caption.move` (a span;
 `--style` restyles it),
 `project.hide-captions` / `show-captions`; `llm.generate-title`, `llm.generate-description`, `llm.generate-timestamps` and
-`llm.generate-caption` (an Instagram Reel caption) on the local LLM
-(`llm.status`, `llm.infer` for a one-shot prompt); thumbnails (`export.generate-thumbnail`,
+`llm.generate-caption` (an Instagram Reel caption) on the user's connected AI, with
+the local model as the fallback when none is connected or it doesn't answer
+(2.1.90+; `llm.status` and `llm.infer` are the local model only); thumbnails (`export.generate-thumbnail`,
 `edit-thumbnail`, `set-thumbnail`, `revert-thumbnail`, `clear-thumbnail`).
 Detail: [`reference/captions-metadata.md`](reference/captions-metadata.md).
 
@@ -3424,6 +3479,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   set-copy-imported-media
   (projects-and-transcription.md, media-generation.md)
 - **skill** — read
+- **sketch** — starters, character, list, options, script, render, say (sketches.md)
 - **workspace** — list, current, switch, create, rename, delete, contents,
   get-brand, set-brand, capture-brand, get-project-defaults,
   set-project-defaults (projects-and-transcription.md)
@@ -3560,6 +3616,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - [`reference/longform-styles.md`](reference/longform-styles.md) — the long-form retention grammar (measured study) and 2.0 moves.
 - [`reference/recipes.md`](reference/recipes.md) — starter recipes, running, saving, sharing.
 - [`reference/media-generation.md`](reference/media-generation.md) — narration, voiceover transcription, B-roll images, AI presenters, the faceless pipeline.
+- [`reference/sketches.md`](reference/sketches.md) — 2D cartoon sketches: characters, the sketch format, rooms, faces, gestures, reactions, voices and lip sync.
 - [`reference/connectors.md`](reference/connectors.md) — connector verbs, Higgsfield, fal, HeyGen, ElevenLabs, Fish Audio, Replicate, custom servers.
 - [`reference/recording.md`](reference/recording.md) — agent-driven screen recording.
 - [`reference/fx-transitions.md`](reference/fx-transitions.md) — transitions and FX overlays with the restraint rules.

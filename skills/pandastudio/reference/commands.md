@@ -259,6 +259,18 @@ Project-agnostic media generation. `media.generate-image` runs GPT Image 2.6 on 
 | `connector.tools` | `connector`, `tool`, `search`, `sizes` (all optional) | Browse a connected service's tools: one line per tool, or one tool's full input schema (`tool`). `sizes` reports schema cost in tokens. |
 | `connector.call` | `connector`, `tool` (required), `args`, `timeoutMs`, `async` | Run one tool on a connected service. Returns `data`/`text`/`structured`, `links` (media.import them) and `files` (inline images/audio saved to disk). `async` returns a jobId for job.wait. |
 
+## sketch.* (2D cartoon sketches: reference/sketches.md)
+
+| Command | Args | What it does |
+|---|---|---|
+| `sketch.starters` | `copy` (ids or `["all"]`), `picture` (bool, default true) | The twelve ready characters with their voices, and a PNG line-up; `copy` puts them in this workspace's cast. |
+| `sketch.character` | `id` (required), `fields` (object), `from` (starter id), `replace`, `remove`, `sheet` | Create or change a character (fields merge; null removes; `voice` = `kokoro:<id>` \| `yourvoice:<id>` \| `elevenlabs:<id>` \| `none`) and draw its sheet PNG. Returns `{ character, created, sheet }`. |
+| `sketch.list` | `cast` (bool) | The cast, saved sketches with renders, the voices a character can take; `cast: true` draws everyone side by side. |
+| `sketch.options` | `kind` (required: hair \| face \| props \| rooms \| reactions \| gestures \| expressions \| poses \| moments), `id` | Pictures (hair/face/props/rooms) or names and catalogues of every choice. |
+| `sketch.script` | `sketch` (object) or `name`, `save` | The sketch as a readable script with its estimated length; every problem listed with the allowed values. |
+| `sketch.render` | `sketch` or `name`, `draft`, `captions` (bar \| box \| outline \| pop \| auto \| off), `into` (project \| none), `projectId`, `atMs`, `projectName` | ASYNC `{ jobId }`. Speaks every line (Kokoro by default), lip-syncs, renders 1920x1080 24 fps, mixes sounds. Result: `videoPath`, `contactSheet`, `subtitles`, `planPath`, `durationMs`, `voice`, `lipSync`, `listen`, `warnings`, and `projectId` / `clipId` / `transcript` (a new project, or a clip in `projectId`, with the spoken words as its transcript). |
+| `sketch.say` | `character`, `text` (required), `face`, `pose`, `frame`, `set`, `voice`, `draft`, `captions`, `into`, `projectId`, `atMs` | ASYNC: one character saying one line; files only unless `into`/`projectId`. |
+
 ## export.*
 
 The export library (MyExports view). Read + patch only — there's no `export.start` yet; new exports require the editor.
@@ -392,8 +404,9 @@ No UI: these give an agent the evidence (videos that beat their own channel's me
 | Verb | Args | What it does |
 |---|---|---|
 | `board.get` | `week` | One week (Monday first) and the ideas tray; each card with stage, source (outlier + why), slot, accounts, caption, post and `missing` (what it needs before the user can approve). Exports of a card's project attach on read. |
-| `board.add` | `title`, `angle`, `hook`, `notes`, `date`, `time`, `caption`, `networks`, `channelIds`, `youtubeAccountId`, `researchId` + `outlierId` | Adds an idea card (from an Ideas outlier when researchId + outlierId are given). |
+| `board.add` | `title`, `angle`, `hook`, `notes`, `date`, `time`, `caption`, `networks`, `channelIds`, `youtubeAccountId`, `researchId` + `outlierId`, `breakoutId`, `why`, `routineRunId` | Adds an idea card (from an Ideas outlier when researchId + outlierId are given, from a tracked competitor's breakout with breakoutId, 2.1.90+). In a routine run, routineRunId links the card to the run. |
 | `board.update` | `cardId` (req), the card fields, `exportId` | Edits a card; date "" takes it back to the tray; exportId attaches a finished video. An approved card's post is frozen. |
+| `board.fill` | `cardId` (req), `overwrite` | Fill in with AI: the connected AI writes the card's empty angle, hook, notes, caption (and its own title in place of a copied one). 2.1.90+. |
 | `board.make` | `cardId` (req), `projectId` | Creates (or links) the card's project. Returns `{ projectId, projectPath }`. |
 | `board.remove` | `cardId` (req) | Takes a card off the board (project and export stay). Confirm first. |
 
@@ -749,6 +762,7 @@ Returns `{ path, pinned: [{id, row, lane}], timelineLanes: {media, audio}, revis
 | `routine.pause` / `routine.resume` | `routineId` (req) | Stop / restart a routine. |
 | `routine.run` | `routineId` (req) | Run now in the background. |
 | `routine.runs` | `routineId` (req), `limit` | Run history with reports. |
+| `routine.activity` | — | Every routine's runs from the last 14 days in one feed, the board cards each added, what waits for the user, and how many are new since they last looked (2.1.90+). |
 | `routine.delete` | `routineId` (req) | Delete (confirm card). |
 | `memory.save` | `note` (req), `kind` (notes, profile) | Save a stated preference (notes) or who the creator is (profile) for every future chat. Refused over budget with the current entries. |
 | `memory.replace` | `entryId` (req), `note` (req), `kind` | Rewrite one entry by id (correct, or merge to stay under budget). |
