@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.392.0 -->
+<!-- version: 3.393.0 -->
 
 # PandaStudio
 
@@ -1644,6 +1644,10 @@ In PandaStudio's own chat, any multi-step edit (the default pipeline below, a
 recipe, a Short) starts as a **plan the user approves**:
 
 1. `plan.propose --id=<project> --summary="Relaxed 14-minute interview; strongest material starts at 1:12" --steps='[{"title":"Remove filler words and long pauses","stage":"edit"},{"title":"Captions in the Hormozi Emphasis style","stage":"edit"},{"title":"Generate 3 B-roll images","stage":"edit","needsApproval":true}]' --questions='[{"text":"How much cleanup?","options":["Light cleanup","Tight edit"],"recommended":"Light cleanup"}]' [--recipeId=<from recipe.pick>]`.
+   A video with no project yet (a cartoon, a promo, a faceless Short asked for
+   on Home): pass `--newProject='{"name":"Fake AI skills","aspectRatio":"9:16"}'`
+   instead of `--id`; the project is created with the plan on it (the result's
+   `projectId`). Don't make an empty project with `project.new` first.
    Read the transcript (and `recipe.pick`) first so the summary and steps are
    specific to this footage. At most 3 questions and 20 steps; mark
    `needsApproval` on anything that spends money (image, music or voice
@@ -3388,6 +3392,12 @@ user imported a font for that language, set it as the caption `fontFamily`
 then use the returned `family`; don't send the user to the font picker.
 
 ## Export — produce the final MP4
+
+A source that is no standard shape (4096 x 2160 cinema 4K, 21:9, a phone
+screen) letterboxes in a 16:9 project. To deliver it in its own shape, set
+`project.set-aspect-ratio --ratio=native` (the first clip's own shape) before
+exporting: it fills the frame with no bars, and a `high` export keeps the exact
+source size. Never render around the project in a shell for this.
 
 `export.start --id --quality=draft|standard|high|ultra [--outputPath]
 [--normalizeLoudness] [--frameRate=<rate>|source|auto]` (async; `job.wait` with

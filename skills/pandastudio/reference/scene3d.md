@@ -132,6 +132,11 @@ renders in Final.
   with the other layers, following the playhead. Preview = render: what the
   user scrubs in Draft is what a draft export renders. Returns
   `{ overlayId, scenePath, mode, live: true, posterPath, durationMs, pathTraced }`.
+  A scene-only video (a 3D Short with no footage): place the scene on the
+  empty project (a plan with `newProject` makes one). Its poster becomes the
+  base clip for the scene's length with the live scene over it from 0
+  (`canvasClipId`), so `project.render-sheet`, the preview and export work.
+  Never render around the project in a shell for this.
 - The graphic's mode is `draft` (live, the default) or `final` (path traced,
   seconds to minutes a frame). Final is not live: the editor keeps showing
   the draft look, with "Preview Final at the playhead" stills of single
