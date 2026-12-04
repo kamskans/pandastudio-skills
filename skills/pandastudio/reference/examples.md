@@ -222,9 +222,11 @@ echo "Project: $ID"
 JOB=$(pandastudio transcript.transcribe --id=$ID --json | jq -r '.data.jobId')
 pandastudio job.wait --id=$JOB --timeoutMs=600000 --json | jq '.data.job.status'
 
-# Step 3: Enhance voice (noise removal, level, tone, -16 LUFS)
-JOB=$(pandastudio audio.enhance --id=$ID --json | jq -r '.data.jobId')
-pandastudio job.wait --id=$JOB --timeoutMs=600000 --json | jq '.data.job.status'
+# Step 3: Enhance voice (noise removal, level, tone, -16 LUFS), started in the
+# BACKGROUND: it works on the source audio and merges its save into the latest
+# project, so the edits below run while it does. Wait on it only before the
+# preview; export.start waits for it by itself.
+ENHANCE_JOB=$(pandastudio audio.enhance --id=$ID --json | jq -r '.data.jobId')
 
 # Step 4: Auto-trim filler words and back-to-back repeats
 pandastudio transcript.remove-fillers --id=$ID --json | jq '.data'
@@ -270,7 +272,9 @@ pandastudio project.set-style --id=$ID --padding=40 --shadowIntensity=30 \
   --borderRadius=20 --motionBlurAmount=15
 pandastudio project.set-wallpaper --id=$ID --wallpaper=gradient-night
 
-# Step 11: Show the user what's about to render (live preview window)
+# Step 11: Show the user what's about to render (live preview window), with
+# the enhanced voice in (normally finished by now)
+pandastudio job.wait --id=$ENHANCE_JOB --json | jq '.data.job.status'
 pandastudio window.preview --id=$ID
 echo "Preview opened — give the user a moment to scrub."
 

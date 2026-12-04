@@ -417,7 +417,7 @@ Approving a card (which posts it) is only the user's Approve on the board: no ve
 
 | Command | Args | Purpose |
 |---|---|---|
-| `job.get` | `id` (string, required) | Snapshot of one job's status + progress + result. |
+| `job.get` | `id` (string, required) | Snapshot of one job's status + progress + result (a finished job as `job.wait` returns it). |
 | `job.list` | — | Every job in memory (last hour after completion). |
 | `job.wait` | `id` (string, required), `timeoutMs` (number, default 300_000 = 5 min, hard cap 30 min) | Block server-side until terminal state. Returns `{ job, timedOut? }`; `timedOut: true` is NOT a failure, call again with the same id. **Prefer this over client-side polling.** |
 | `job.cancel` | `id` (string, required) | Cancel a running or queued job. Idempotent. |
@@ -752,11 +752,11 @@ Returns `{ path, pinned: [{id, row, lane}], timelineLanes: {media, audio}, revis
 | `chat.ask` | `question` (req), `options` (req, 2-5 strings or `{label,detail}`), `recommended`, `allowOther` | In-app agent only: show a multiple-choice card in PandaStudio's chat. Doesn't wait: end your turn; the answer arrives as the user's next message. External callers get `not_supported`. |
 | `motion.propose` | `id`/`path`, `fromJob` or `file`, `atMs` (req), `durationMs`, `title` (req), `reason` | In-app only: play a rendered graphic in the chat with Add to timeline / Try another. |
 | `post.plan` | `rows` (req: `[{exportId, channelIds|networks, caption, when}]`), `summary` | In-app only: an editable posting schedule; nothing posts until the user approves, then each row runs export.publish-social. |
-| `plan.propose` | `id`/`path` or `newProject` (`{name, aspectRatio}`: a video with no project yet; creates it), `summary` (req), `steps` (req, `[{title, stage, detail, needsApproval}]`), `questions` (`[{text, options, recommended}]`), `recipeId`, `source` | Write the plan the user approves before you edit; shows the plan card. End your turn after it. |
+| `plan.propose` | `id`/`path` or `newProject` (`{name, aspectRatio}`: a video with no project yet; creates it), `summary` (req), `steps` (req, `[{title, stage, detail, needsApproval, background}]`: one step per lane; `background` = a job that runs alongside later steps), `questions` (`[{text, options, recommended}]`), `recipeId`, `source` | Write the plan the user approves before you edit; shows the plan card. End your turn after it. |
 | `plan.get` | `id`/`path`, `includeHistory` | The open plan with step statuses and the next step. |
 | `plan.answer` | `id`/`path`, `planId`, `questionId` (req), `optionId` (req) | Record the user's answer to a plan question. |
 | `plan.start` | `id`/`path`, `planId` | Start the plan (the card's Start editing). Only when the user said go. |
-| `plan.update-step` | `id`/`path`, `planId`, `stepId` (req), `status` (req: running, done, skipped, failed), `result` | Report a step with the real counts. |
+| `plan.update-step` | `id`/`path`, `planId`, `stepId` + `status` (running, done, skipped, failed) + `result`, or `updates` (`[{stepId, status, result?}]`: several steps in one call) | Report steps with the real counts. Returns a receipt (`step` or `steps`, `next`, `inBackground`, `left`). |
 | `plan.finish` | `id`/`path`, `planId`, `status` (req: done, dismissed) | Close the plan. |
 | `routine.templates` | — | Ready-made routines with the settings for routine.propose. |
 | `routine.list` | — | Routines (proposed / on / paused), trigger in words, next run, last runs. |

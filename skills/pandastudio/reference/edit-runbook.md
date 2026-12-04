@@ -112,23 +112,32 @@ ID=$(pandastudio project.current --json | jq -r '.data.project.id // empty')
 # $ASPECT: youtube-long | linkedin | loom → 16:9, shorts → 9:16
 pandastudio project.set-aspect-ratio --id=$ID --ratio=$ASPECT
 
-# 1. PACING — the default cleanup pipeline (SKILL.md "default edit pipeline").
-#    audio.enhance runs async; wait on it before export. First read pulls the
-#    transcript; later reads pass --includeTranscript=false.
+# 1. PACING — the default cleanup pipeline, in lanes (SKILL.md "Start here").
+#    Transcribe and wait (every word step needs it); start Enhance voice and DON'T
+#    wait (it works on the source audio and merges its save into the latest
+#    project); then every word cut in ONE batch, silences + tidy-cuts last.
+#    First read pulls the transcript; later reads pass --includeTranscript=false.
 pandastudio project.read --id=$ID --json
-pandastudio transcript.transcribe --id=$ID               # skip if transcribed
-AUDIO_CLEAN_JOB=$(pandastudio audio.enhance --id=$ID --json | jq -r '.data.jobId // empty')
-pandastudio transcript.remove-fillers --id=$ID
+TJOB=$(pandastudio transcript.transcribe --id=$ID --json | jq -r '.data.jobId // empty')  # skip if transcribed
+[ -n "$TJOB" ] && pandastudio job.wait --id=$TJOB --timeoutMs=600000 --json >/dev/null
+AUDIO_CLEAN_JOB=$(pandastudio audio.enhance --id=$ID --json | jq -r '.data.jobId // empty')  # background
+# Misheard names / brands: add {command:"transcript.find-replace", args:{find, replace}}
+# per name to the batch below (from one transcript.get read).
 # find-issues is READ-ONLY — delete the discarded wordIds (keep the most recent
 # take; keep severity "low" candidates unless clearly abandoned).
 ISSUES=$(pandastudio transcript.find-issues --id=$ID --json | jq -c '.data.issues')
 DROP=$(echo "$ISSUES" | jq -c '[.[] | select(.severity != "low") | .wordIds[]]')
-[ "$DROP" != "[]" ] && pandastudio transcript.delete-words --id=$ID --wordIds="$DROP"
-if [ "$PROFILE" = "loom" ]; then
-  pandastudio transcript.remove-silences --id=$ID --thresholdMs=300  # aggressive
-else
-  pandastudio transcript.remove-silences --id=$ID                    # 600ms default
-fi
+if [ "$PROFILE" = "loom" ]; then SIL='{"thresholdMs":300}'; else SIL='{}'; fi  # loom: aggressive
+pandastudio project.batch --id=$ID --stopOnError=false --commands="$(jq -nc \
+  --argjson drop "$DROP" --argjson sil "$SIL" '[
+    {command:"transcript.remove-fillers", args:{}},
+    (if ($drop|length) > 0 then {command:"transcript.delete-words", args:{wordIds:$drop}} else empty end),
+    {command:"transcript.remove-silences", args:$sil},
+    {command:"project.tidy-cuts", args:{}}
+  ]')" --json | jq '.data.results'
+# Zooms, captions and the style go on now, while Enhance voice runs. Before
+# preview.show: [ -n "$AUDIO_CLEAN_JOB" ] && pandastudio job.wait --id=$AUDIO_CLEAN_JOB
+# (export.start waits for it by itself).
 
 # 2. EMPHASIS — zooms (skip for `loom`). Cadence + duration from the profile table.
 #    HARD RULE #1 — no agent zooms on screen-share clips. PandaStudio auto-adds

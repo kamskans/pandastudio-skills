@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.396.0 -->
+<!-- version: 3.397.0 -->
 
 # PandaStudio
 
@@ -152,6 +152,46 @@ fall back to cutting by transcript gaps.
 >   a storyboard (`motion.list-storyboards` → `motion.generate-storyboard`),
 >   see motion-templates.md.
 
+## Start here: "edit my video" runs in lanes
+
+The default edit is not one step at a time. The real dependencies set the
+order: transcription feeds every word step; Enhance voice works on the SOURCE
+audio, so the cuts don't touch it; filler, name and retake cuts go by word id,
+so their order doesn't matter; pauses come after the word cuts (cuts make new
+gaps); the style plan needs the final cuts, not Enhance voice; captions and
+the export come last.
+
+1. **Background jobs.** `transcript.transcribe` clips not yet transcribed
+   (`project.read` clipStates) and `job.wait` it: every later step needs the
+   words. Then start `audio.enhance` with its defaults on clips not yet
+   enhanced and DON'T wait for it: it saves into the latest project when it
+   ends, so editing while it runs is safe. (`project.stabilize-clip` on shaky
+   camera footage is a background job too.)
+2. **Word cuts, one batch.** Read once: `transcript.get` (misheard names),
+   `transcript.find-issues` (retakes). Then ONE `project.batch`:
+   `transcript.remove-fillers`, `transcript.find-replace` per misheard name or
+   brand (`transcript.insert-words` for a dropped word),
+   `transcript.delete-words` per duplicate take / false start (keep the LAST
+   take; keep severity `low`), and at the end `transcript.remove-silences`
+   then `project.tidy-cuts` (`--stopOnError=false`, so a find-replace with no
+   match doesn't stop the rest; read `results[]`).
+3. **Moves** (no style pack or recipe): emphasis zooms and the moves from
+   "Which tool for which moment", chosen on the final words, placed in one
+   batch.
+4. **Style** on the final cuts, without waiting for Enhance voice: a style
+   pack (`style.apply` -> `style.guide` -> `style.write-plan`) or a recipe;
+   without one, captions.
+5. **Finish.** Title / description / timestamps; `job.wait` Enhance voice if
+   it is still running (it usually isn't by now); `preview.show`; export only
+   after the user has seen it (`export.start` waits for a running Enhance
+   voice on its own).
+
+`job.wait` a background job only when you need its result. In a plan
+(`plan.propose`): one step per lane, the Enhance voice step marked
+`"background": true`, and several steps reported in one call
+(`plan.update-step --updates='[{"stepId":"s1","status":"done","result":"..."},{"stepId":"s2","status":"running"}]'`).
+Details: "The default edit pipeline" and "Which tool for which moment".
+
 ## Quickstart
 
 ```bash
@@ -191,9 +231,12 @@ at once for any client (it costs tokens at every fresh start).
 ### Work in few, big steps
 
 Every tool call costs seconds of model time, so an edit plan should run in
-minutes. Start slow jobs first (transcribe, `audio.enhance`, style renders)
-and `job.wait` them when you need the result. Group edits into one
-`project.batch`. Check several moments with one `project.render-sheet` or one
+minutes. Work in lanes ("Start here" above): start slow jobs first
+(transcribe, `audio.enhance`, style renders) and `job.wait` them only when you
+need the result; never sit in `job.wait` on Enhance voice "so two writes don't
+collide": its save merges into the latest project, and edits while it runs
+are safe. Group edits into one `project.batch` (fillers, name fixes, retake
+cuts, then silences and tidy-cuts, in one call). Check several moments with one `project.render-sheet` or one
 `project.review-moment` over the span, and each kind of change once, not
 after every edit. Get project data from the tools, not the shell:
 `project.read --only='["motionElements","audioOverlays"]'` returns just
@@ -1278,10 +1321,14 @@ the default for a camera Short) and drops the recipes they retire
 `export.generate-shots` + `project.fork-from-shot`; the pack crops to its
 aspect and frames the speaker itself):
 
-1. `style.list` → choose the pack whose `bestFor` matches what is said. Tell the
+1. `style.list` (short form: id, name, aspect, footage, first sentence,
+   `bestFor`; `--full=true` for every field) → choose the pack whose `bestFor` matches what is said. Tell the
    user which and why in one line; name one alternative.
 2. `style.apply --pack=<id> [--look=…]` → `cutRule`, then `style.tighten` (job):
-   fillers out, pauses to the pack's rule, Enhance voice. Retakes still need
+   fillers out, pauses to the pack's rule, Enhance voice STARTED in the
+   background (the job ends with the cuts and lists `enhancing` job ids; one
+   already running is kept): plan right away, `style.render` / `export.start`
+   wait for it. Retakes still need
    judgement: `transcript.find-issues` + `transcript.delete-words` (keep the
    last take). Fix misheard words in the transcript now
    (`transcript.find-replace`): captions are the transcript, so
@@ -1337,8 +1384,12 @@ aspect and frames the speaker itself):
    (MCP 1.325.0+): only the scenes you change, by id, validated and compiled
    like `style.write-plan`; never rebuild the plan JSON in a shell. Its
    picture paths may stay as the plan stores them (`@project/media/…`).
-   `style.guide` (1.325.0+) fits one tool result: words come as
-   `[i, word, start, end, speaker?]` rows and the worked `examples` only with
+   `style.guide` (1.325.0+) fits one tool result: words come as lines,
+   `[firstIndex, startSec, endSec, "word word ...", speaker?]` per sentence
+   (the line's words are numbered firstIndex, firstIndex + 1, ... in order:
+   a quarter of the size of per-word rows); `--wordsFormat=rows` gives
+   `[i, word, start, end, speaker?]` per word, and `--fromSec --toSec` only a
+   stretch (revising a few scenes). The worked `examples` come only with
    `--parts='["examples"]'` (read them once before your first plan in a pack);
    after the first plan `--parts='["words","plan"]'` is usually enough.
    Without eyes, or for one click: `style.plan [--note] [--images=…]` (job)
@@ -1689,13 +1740,16 @@ chat instead.
 In PandaStudio's own chat, any multi-step edit (the default pipeline below, a
 recipe, a Short) starts as a **plan the user approves**:
 
-1. `plan.propose --id=<project> --summary="Relaxed 14-minute interview; strongest material starts at 1:12" --steps='[{"title":"Remove filler words and long pauses","stage":"edit"},{"title":"Captions in the Hormozi Emphasis style","stage":"edit"},{"title":"Generate 3 B-roll images","stage":"edit","needsApproval":true}]' --questions='[{"text":"How much cleanup?","options":["Light cleanup","Tight edit"],"recommended":"Light cleanup"}]' [--recipeId=<from recipe.pick>]`.
+1. `plan.propose --id=<project> --summary="Relaxed 14-minute interview; strongest material starts at 1:12" --steps='[{"title":"Transcribe, then Enhance voice in the background","stage":"prep","background":true},{"title":"Clean up: fillers, misheard names, retakes and long pauses","stage":"edit"},{"title":"Captions in the Hormozi Emphasis style","stage":"edit"},{"title":"Generate 3 B-roll images","stage":"edit","needsApproval":true}]' --questions='[{"text":"How much cleanup?","options":["Light cleanup","Tight edit"],"recommended":"Light cleanup"}]' [--recipeId=<from recipe.pick>]`.
    A video with no project yet (a cartoon, a promo, a faceless Short asked for
    on Home): pass `--newProject='{"name":"Fake AI skills","aspectRatio":"9:16"}'`
    instead of `--id`; the project is created with the plan on it (the result's
    `projectId`). Don't make an empty project with `project.new` first.
    Read the transcript (and `recipe.pick`) first so the summary and steps are
-   specific to this footage. At most 3 questions and 20 steps; mark
+   specific to this footage. Few, big steps, one per lane ("Start here"), not
+   one per tool call; `"background": true` on a job that runs alongside the
+   steps after it (Enhance voice), so the card shows it running next to them.
+   At most 3 questions and 20 steps; mark
    `needsApproval` on anything that spends money (image, music or voice
    generation, paid connectors), publishes, or reaches outside the app.
 2. **End your turn.** PandaStudio shows a plan card; nothing has changed yet.
@@ -1705,10 +1759,13 @@ recipe, a Short) starts as a **plan the user approves**:
    at a card you have not just proposed in this chat.
 3. When the user presses **Start editing** you get `Start the editing plan
    (planId ... on project <id>)` with their answers; the project id is there
-   when the chat has no project open, so pass it as `--id` to every edit. Do the steps in order and call
+   when the chat has no project open, so pass it as `--id` to every edit. Run
+   the lanes: start the background steps and go on at once, and report with
    `plan.update-step --planId --stepId --status=running|done|skipped|failed
-   --result="Removed 53 fillers and 12 pauses"` after each, with the real
-   counts. A step that failed and then passed on a retry: update it again
+   --result="Removed 53 fillers and 12 pauses"` (the real counts), or several
+   steps in one call: `plan.update-step --planId --updates='[{"stepId":"s1","status":"done","result":"Transcribed 9:48"},{"stepId":"s2","status":"running"}]'`.
+   It answers with a short receipt (`next`, `inBackground`, `left`); `plan.get`
+   has the whole plan. A step that failed and then passed on a retry: update it again
    (`--status=done`, the new result), even after the plan finished. Stop at a
    `needsApproval` step and ask (`chat.ask`) before it runs.
 4. `plan.get` shows the open plan and the next step; `plan.finish
@@ -1753,7 +1810,12 @@ The pipeline below is the cleanup every edit gets, then the STYLE from a recipe
 recipe runs (no candidate fits, or the user asked for a plain clean-up).
 
 When the user asks to **edit / polish / clean up** without naming an
-operation, run this in order:
+operation, run this in the lanes of "Start here" (top of this skill): the
+numbers below are what each step does, not a queue. Transcribe (1) and wait;
+start Enhance voice (6) right after it and don't wait; steps 2-5 go into one
+`project.batch` (word cuts first, silences and tidy-cuts last); zooms and the
+style follow on the final cuts; `job.wait` Enhance voice only before the
+preview:
 
 Word and filler cuts land on the quietest point between the cut words and their neighbours: a measured pause, or (fillers run into the next word in natural speech) the dip in level between them, never inside a neighbouring word. A join that isn't in a pause gets a short equal-power fade in export (`faded` counts them). `transcript.remove-fillers` cuts every filler by default: one fused to a word (no dip at all, common in fast speech) is cut at the transcript's word boundary with the same fade. Only `--force=false` keeps those and lists them in `kept[]` (`{ wordIds, text, reason: "joined to the next word", code: "fused", side }`); use it when the user asked for a cautious pass. Results include `snapped` edge counts and `warnings`; `--snapToAudio=false` restores legacy timing. Silence cuts keep a 50 ms hold after measured decay.
 
@@ -1789,8 +1851,10 @@ Word and filler cuts land on the quietest point between the cut words and their 
    asks to steady it): `project.stabilize-clip` (job, standard strength), never
    on screen recordings. It leaves footage that is already steady alone. Not a
    step for every edit.
-6. **Enhance voice** (`audio.enhance`) where `voiceEnhanced` is absent: one
-   step with the defaults (Light, plus Studio mic sound on Apple silicon): do
+6. **Enhance voice** (`audio.enhance`) where `voiceEnhanced` is absent,
+   STARTED right after transcription and left running in the background (it
+   works on the source audio, so the cuts don't change it, and its save
+   merges into the latest project): one call with the defaults (Light, plus Studio mic sound on Apple silicon): do
    not pass `--strength` or `--restore` unless the user asked. `--keepBackground=true` for vlogs /
    ambience where the room is part of the video. No `--echo`: Enhance voice
    already removes room echo with the Studio AI model; only use `--echo` when
