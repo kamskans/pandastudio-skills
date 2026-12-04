@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.400.0 -->
+<!-- version: 3.401.0 -->
 
 # PandaStudio
 
@@ -179,7 +179,8 @@ the export come last.
    "Which tool for which moment", chosen on the final words, placed in one
    batch.
 4. **Style** on the final cuts, without waiting for Enhance voice: a style
-   pack (`style.apply` -> `style.guide` -> `style.write-plan`) or a recipe;
+   pack (`style.apply` -> `style.guide` -> `style.write-plan`, or `style.plan`
+   for an edit over 3 minutes) or a recipe;
    without one, captions.
 5. **Finish.** Title / description / timestamps; `job.wait` Enhance voice if
    it is still running (it usually isn't by now); `preview.show`; export only
@@ -1357,7 +1358,12 @@ aspect and frames the speaker itself):
    In a written plan (`plan.propose`) that is its own step, with
    `needsApproval` when it generates or asks, placed before the style step.
    Never invent a statistic, quote, screenshot or product UI with made-up data.
-5. Plan. With eyes (you can view images): write the edit document →
+5. Plan. An edit over 3 minutes with no plan yet: `style.plan` (below), never
+   a plan you write yourself, even with eyes: a whole plan that long doesn't
+   fit in one reply (MiniMax-M4 ran out of output twice on an 8-minute one);
+   `style.guide` says so in `planWith`. Then look at `style.stills` and change
+   scenes with `style.update-scenes` as below. A shorter edit, with eyes (you
+   can view images): write the edit document →
    `style.write-plan --plan=…` until `ok` (fix each error's path / fix).
    Show the plan taking shape while you decide it: every 3-4 scenes, call
    `style.draft-scenes --scenes='[…]'` with ONLY that new batch, before
