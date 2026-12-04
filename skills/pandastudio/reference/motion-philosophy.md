@@ -299,12 +299,16 @@ frames.
    window.__timelines["scene-id"] = tl;   // register so the engine can seek it
    ```
 
-2. **Determinism is absolute.** No `Math.random()`, `Date.now()`,
-   `performance.now()`, `setInterval`, `setTimeout`, async/await, or
-   Promise-driven side effects in the render body. HyperFrames seeks
-   deterministically frame-by-frame — every read must be reproducible.
-   Seed any randomness with a pure PRNG (mulberry32 etc.). Drive everything
-   off the paused timeline.
+2. **Determinism is absolute.** No `setInterval`, `setTimeout`,
+   async/await, or Promise-driven side effects in the render body.
+   HyperFrames seeks deterministically frame-by-frame — every read must be
+   reproducible. Drive everything off the paused timeline. The render makes
+   your own `Math.random()` a seeded generator and `Date.now()` /
+   `performance.now()` read the composition time (PandaStudio 2.1.93+;
+   render-html warns that it did; older builds reject them). So random
+   positions drawn while the scene is built are the same in every frame, but
+   values drawn per frame are noise, not motion: compute motion from the
+   timeline.
 
 3. **No `repeat: -1`.** Infinite loops break the capture engine. Calculate the
    exact count from slot duration:
@@ -645,7 +649,7 @@ Two automatic gates (app >= 1.60) own the MECHANICAL failure modes, so
 you never ship them and never spend tokens checking for them:
 
 - **Pre-render lint** — contract violations bounce in milliseconds
-  (unpaused timeline, repeat:-1, Math.random/Date.now, missing
+  (unpaused timeline, repeat:-1, missing
   __timelines registration, ms-vs-s duration confusion, shadow/blur
   radii > 500px). Fix exactly what the error names.
 - **Post-render static gate** — a clip frozen for >=90% of its duration
@@ -713,8 +717,9 @@ The shortest list of things that produce generic / "meh" output:
 - **One-second hold timing on a companion graphic over a talking host.** They
   haven't finished reading the first word.
 - **`repeat: -1` anywhere.** Capture-engine kill.
-- **`Math.random()` for "natural-looking" variation.** Each render samples a
-  different value → time-wobble. Seed it.
+- **`Math.random()` per frame for "natural-looking" variation.** The render
+  seeds it, but a value drawn in every frame is still jitter. Draw the
+  variation once when the scene is built, then animate it on the timeline.
 - **Skipping the static-CSS layout step.** Animation-first hides layout bugs
   until render time.
 - **Using PandaStudio's own green/cyan editor UI color in a creator's brand

@@ -67,10 +67,19 @@ Notes:
   ```
 
   Recovery lines the mic and camera up with the screen from the start times
-  recorded during the take. An unfinished recording's `health` can include
+  recorded during the take. A Windows screen part the recorder never finished
+  (frames written, no index, e.g. it was stopped while still saving) is
+  rebuilt from its frames instead of dropped; the result then carries a
+  warning that the timing inside that stretch is approximate: tell the user
+  to check the screen lines up with the voice there. On Windows,
+  `recording.stop` waits as long as the recorder keeps saving (a busy 4K take
+  can take a while) and only gives up when it stops making progress; when it
+  gives up it rebuilds the take the same way and says so in `warnings`.
+  An unfinished recording's `health` can include
   `stream-stalled`: the camera or mic stopped reaching the disk part-way (the
   recorder bar froze or its recorder failed), so that track is shorter than
-  the screen. Tell the user which track and from when. `screenBackend: "legacy"` entries come from older
+  the screen; `disk-slow`: the disk kept the camera or mic data waiting to be
+  written (nothing lost, but the disk is struggling). Tell the user which track and from when. `screenBackend: "legacy"` entries come from older
   builds; the user recovers those from the home screen.
 - **Countdown:** `recording.start --countdownSeconds=3` shows a 3-2-1 overlay
   (0-10 s, default 0) before capture starts. Use it when the USER is about to

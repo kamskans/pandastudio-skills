@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.395.0 -->
+<!-- version: 3.396.0 -->
 
 # PandaStudio
 
@@ -358,7 +358,11 @@ transcribed with `--language=french`, not auto. Override with
 `--engine=parakeet|whisper` (per run) or `system.set-transcription-preferences
 --engine=…` (workspace). Whisper needs its ~550 MB model once (then offline):
 error code `whisper_model_not_downloaded` → ask the user, then
-`system.download-whisper-model` (async job). `system.get-transcription-language`
+`system.download-whisper-model` (async job). Error code
+`local_engine_unsupported_cpu` (Windows PCs without AVX2, Intel 3rd gen and
+older; 2.1.93+): on-device transcription can't run on that processor at all,
+so don't retry or re-download; ask the user before switching to a cloud
+provider. `system.get-transcription-language`
 returns `route { engine, reason }`; job results carry `engine` + `engineReason`:
 tell the user which engine ran when it matters.
 **A transcript that can't be trusted (report #161).** The job result's
@@ -513,7 +517,9 @@ person's `cameraFilter`); per person after the take: `project.set-camera-filter
 --participant=<speaker id|index|label>`.
 A take interrupted by a crash, force-quit or power loss is kept:
 `recording.unfinished` lists them, `recording.recover --recordingId=…` rebuilds
-one into a project (tell the user any `warnings`).
+one into a project (tell the user any `warnings`; a Windows screen part the
+recorder never finished is rebuilt from its frames, with approximate timing in
+that stretch).
 Full detail: [`reference/recording.md`](reference/recording.md).
 
 ## Product demos with nobody at the mouse (`recording.browser-demo`, 2.1.78+)
@@ -1757,7 +1763,8 @@ Word and filler cuts land on the quietest point between the cut words and their 
 3. **Fix STT errors** in names, brands, products and numbers with
    `transcript.find-replace` ("Right Panda" → "WritePanda"; a name split into
    letters becomes one word). A word STT DROPPED → `transcript.insert-words
-   --afterWordId|--beforeWordId --text`. Do this BEFORE captions, graphics or
+   --afterWordId|--beforeWordId --text` (also next to a voiceover / narration
+   word, `audio-N-w-i`: it goes into that track's words). Do this BEFORE captions, graphics or
    titles: they derive from the transcript.
 4. **Cut bad takes:** `transcript.find-issues` (read-only), then
    `transcript.delete-words` on each `duplicate-take` / `false-start`
@@ -1993,9 +2000,15 @@ reference-track matching or custom length; change a placed track with
 `media.regenerate-music --regionId` in place, paid); SFX: `asset.list-sounds`,
 `media.generate-sound-effect`. With narration, generate the VO FIRST and time
 each scene to its line. A generated narration placed with `project.add-audio`
-goes into the transcript automatically (its script timed to the audio); pass
-`--transcribe=true` for any OTHER voiceover. `job.wait` the `transcribeJobId`
-before captions. Never for music. Detail: media-generation.md.
+goes into the transcript automatically (its script timed to the audio), and so
+does a track added with `--audioKind=voice`; pass `--transcribe=true` (or
+`--audioKind=voice`) for any OTHER voiceover. `job.wait` the `transcribeJobId`
+before captions. Never for music. A video whose voice is on audio tracks
+(b-roll + imported voiceover files) has NO transcript until those tracks are
+transcribed: titles, descriptions, chapters, Shorts and captions all need it.
+`transcript.transcribe` covers them (voice tracks by default; a track it can't
+tell from music is listed in `skippedOverlays`: pass `--overlayIds='["audio-N"]'`).
+Detail: media-generation.md.
 
 Services behind a connector (Higgsfield video, fal video with MiniMax H3,
 HeyGen avatars, ElevenLabs, Fish Audio voices, Replicate): see "Connectors" before promising
@@ -2558,7 +2571,9 @@ never convert it yourself first;
 When no template fits, author HTML against the HyperFrames contract: one paused
 GSAP timeline registered at `window.__timelines[<data-composition-id>]`, root
 `data-composition-id` / `data-width` / `data-height` / `data-duration` (in
-SECONDS), no `repeat:-1`, no `Math.random`. (PandaStudio 2.1.70+ adds a missing root itself: the
+SECONDS), no `repeat:-1`. (PandaStudio 2.1.93+ seeds `Math.random()` and makes `Date.now()` /
+`performance.now()` read the composition time, with a warning, instead of rejecting the page;
+older builds reject them, so seed your own PRNG there. Motion still belongs on the timeline.) (PandaStudio 2.1.70+ adds a missing root itself: the
 `<body>`, keyed to your `__timelines` id, sized to `aspectRatio` / `width` /
 `height` and the render's `durationMs`, so a 16:9 request no longer comes out
 9:16; declare the root anyway.) It moves with the house grammar
@@ -3406,7 +3421,12 @@ Rules:
 - **Imported subtitle tracks** (`transcript.import --as=translation`) keep
   the file's own timing: each line shows whole on screen (wrapped to fit, also
   in 9:16) for its whole time range, less any cuts; words-per-line does not
-  split it. Don't rebuild imported lines as text annotations.
+  split it. Don't rebuild imported lines as text annotations. This holds over
+  stretches with no recognised speech (music, titles) and for a line that runs
+  on into the next clip: every imported line is in the burned-in captions and
+  the subtitle files at its own time, and `caption.list-languages` `lines`
+  counts exactly those (`hidden` = lines wholly inside a cut). Don't hand-fix
+  the exported .vtt / .srt.
 - **Subtitle files** are timed to the EDITED video. `grouping=lines`
   (subtitle-sized, up to two rows of 42 characters) is what YouTube and players
   want; `grouping=captions` (default) mirrors the on-screen pages line for line.

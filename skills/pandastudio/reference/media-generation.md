@@ -145,8 +145,9 @@ pandastudio media.generate-narration \
 
 ### Narrations and voiceovers in the transcript
 
-`transcript.transcribe` only walks main-track clips, so an audio track's words
-come in with the track:
+The transcript is everything said on the timeline: the main clips and the audio
+tracks that carry speech. A track's words come in with the track, or later
+with `transcript.transcribe`:
 
 - **A generated narration is in BY DEFAULT.** `project.add-audio` with a file
   from `media.generate-narration` times the narration's SCRIPT against its
@@ -157,10 +158,23 @@ come in with the track:
   (`alignment.method: "proportional"` in the job result: tell the user captions
   may drift, and that Settings > Transcription has the model).
   `--transcribe=false` keeps a narration out (sung / non-speech).
+- **A voice track is in BY DEFAULT too**: `--audioKind=voice` (or a
+  `voiceover-` / `narration-` file name) transcribes it on add.
 - **Any other VOICEOVER** (an uploaded VO, a TTS file from elsewhere): pass
-  `--transcribe=true` to transcribe its speech with the user's engine. Do NOT
-  pass it for music or ambience. The job fails loudly when the audio has no
-  recognisable speech; check its status.
+  `--transcribe=true` (or `--audioKind=voice`) to transcribe its speech with
+  the user's engine. Do NOT pass it for music or ambience. The job fails loudly
+  when the audio has no recognisable speech; check its status.
+- **Tracks already on the timeline without words** (imported earlier, added
+  without `--transcribe`; report #282: b-roll + voiceover m4a files, so titles,
+  descriptions, chapters and Shorts all said "no transcript"):
+  `transcript.transcribe` transcribes the clips AND every voice track without
+  words (generated narrations are timed from their script). A track it can't
+  tell from music (no audioKind, kind guessed from length) is never transcribed
+  unasked: the reply lists it in `skippedOverlays` (reason `unknown-kind`).
+  If it is the voice: `transcript.transcribe --overlayIds='["audio-3","audio-4"]'`
+  (any kind; `--force=true` redoes one; per-run `--language` / `--provider`
+  apply to the tracks too). The job result has `transcribedOverlays` and
+  `overlayFailures` (a track with no speech fails alone; the rest land).
 - **The words live on the overlay** (`audioOverlays[].transcript`, file time)
   and join the transcript where it plays: `project.update-region` moving it
   moves them, `media.regenerate-narration` re-times them, `project.remove-audio`

@@ -54,10 +54,10 @@ lines (composition attrs, gsap src, paused timeline, bracket-form
 registration) must survive as-is. Images (<img> and CSS backgrounds) are
 awaited before capture on app >= 1.60; on older builds prefer pure
 CSS/text/SVG (image decode was not awaited; frames could render empty).
-No Date.now()/Math.random() — renders must be deterministic.
+Renders are deterministic: Math.random() is seeded and Date.now()/performance.now() read the composition time (2.1.93+).
 
 The renderer GATES your output (app >= 1.60): a pre-render lint rejects
-contract violations (unpaused timeline, repeat:-1, Math.random, missing
+contract violations (unpaused timeline, repeat:-1, missing
 registration, shadow/blur radii > 500px), and a post-render check fails
 any clip that is frozen for >=90% of its duration with less than ~0.15s of
 real motion, with STATIC_RENDER (a 0.4s entrance + long hold passes).

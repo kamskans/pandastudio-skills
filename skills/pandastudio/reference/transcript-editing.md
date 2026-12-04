@@ -281,7 +281,11 @@ timing continuous. Matcher caveats:
 `--text`. It computes plausible timing (fills the gap the drop left, sized to
 the local speaking rate) and is non-destructive: existing word ids, and any
 trims/zooms/captions anchored to them, are untouched. It does NOT
-re-transcribe.
+re-transcribe. An anchor that is a narration / voiceover word (`audio-N-w-i`,
+from `transcript.search` / `transcript.get`) puts the word into that track's
+own words (the result has `overlayId` + `insertedWordIds`); a track's word ids
+are positions, so its later ids shift up by the words inserted: re-read
+`transcript.get` before using them.
 
 ## Word fixes survive re-transcription
 
