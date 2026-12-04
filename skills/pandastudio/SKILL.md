@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.393.0 -->
+<!-- version: 3.395.0 -->
 
 # PandaStudio
 
@@ -1200,12 +1200,52 @@ replies). That is the feedback loop:
    Re-export and share again when they want viewers to see the new cut: a link
    always plays the copy that was uploaded.
 
+**Point the reviewer at the parts that matter** (*PandaStudio 2.1.93 and
+later*). Review points turn the share page into a guided review: a "What to
+check" card lists each point, plays its range, highlights it (and a box on the
+picture when the point has a `rect`), then asks the viewer "Looks good" or
+"Change this". When the user wants feedback on specific parts ("check the
+lower third and the Rewind"), or asks for a review link of an edited video:
+
+1. `share.suggest-review-points --exportId` drafts points from the edits
+   (lower thirds, graphics, quote cards, text, elements, layout changes),
+   merged when close together, padded 0.5 s before and 1 s after, at most 12,
+   in the shared video's clock (an export of a range starts at 0). Nothing is
+   uploaded. `warning` means the project changed after the export: re-check
+   the times.
+2. Fix the titles before sharing: a vague "Motion graphic 2" becomes what it
+   shows ("Rewind 1"), using the project or a frame (`project.render-frame`).
+   Add a `note` where the user said what to look for. Drop points nobody
+   needs to check.
+3. `share.create --exportId --reviewPoints='[...]'` sets them as soon as the
+   link is ready (`suggestReviewPoints: true` uses the draft as it is). A
+   failure there never loses the link: the job result carries `warning`, and
+   `share.set-review-points` sets them later.
+4. Read the answers: `share.list` gives each point's `approvals` and
+   `changes`; `share.comments` threads carry `pointId`, `pointTitle` and
+   `verdict` (`approved` = Looks good, body may be empty; `changes` = the
+   body says what to change). "Change this" comments become review pins led
+   by the point's title; approvals do not become pins.
+
+A point is `{ id?, startS, endS, title, note?, rect? }`: seconds into the
+shared video (or "m:ss" text), title 1 to 80 characters, note up to 500,
+`rect` `{ x, y, w, h }` in frame fractions or null, at least 0.5 s long, at
+most 30 per link. `share.set-review-points --shareId --points='[...]'`
+replaces the whole list (`[]` clears); keep each point's `id` from
+`share.list` when editing so the viewers' answers stay linked.
+
+```bash
+pandastudio share.suggest-review-points --exportId=EXPORT_ID --json            # { points, projectId, durationS, warning }
+pandastudio share.create --exportId=EXPORT_ID --reviewPoints='[{"startS":69.7,"endS":77.3,"title":"Lower third: Dana Levi"}]' --json
+pandastudio share.set-review-points --shareId=SHARE_ID --points='[]' --json    # clears
+```
+
 `share.comments --shareId=...` reads one link without touching a project.
 `share.delete-comment` is for spam or abuse only. MCP: `share_status`,
 `share_create`, `share_resume`, `share_cancel`, `share_list`, `share_update`,
 `share_renew`, `share_delete`, `share_comments`, `share_reply`,
-`share_resolve_comment`, `share_delete_comment`. Shapes:
-reference/commands.md "share.*".
+`share_resolve_comment`, `share_delete_comment`, `share_set_review_points`,
+`share_suggest_review_points`. Shapes: reference/commands.md "share.*".
 
 ## Style packs — the default for a Short of one person to camera
 
@@ -2728,6 +2768,12 @@ title card. No image connector? Ask the user for their own images (one per
 beat) instead of stopping (see "Images"). Full pipeline + example:
 media-generation.md "Faceless videos".
 
+**Changing one scene's picture** ("swap the image at 0:20", a regenerated
+image): `project.replace-clip-media --clipId=<clip> --media=<new file>` swaps
+it in place (same clip id, length, motion and crop; still for still, video for
+video). Never `project.remove-clip` + a new clip: removing a clip drops the
+narration and sounds anchored to it, and the new clip lands at the end.
+
 ## 2D cartoon sketches — drawn characters that talk
 
 "Make a cartoon / a skit / a sketch with two characters / an animated explainer
@@ -3697,7 +3743,7 @@ projects and `--originKind=recipe` for a recipe with a known source.
 - `pandastudio folder.delete --id=<folder-id> --deleteProjects=false`: keep projects and move them to top level.
 - `pandastudio folder.delete --id=<folder-id> --deleteProjects=true`: delete the folder and project files using project.delete. Media and exports are kept.
 - `pandastudio project.set-folder --id=<project-id> --folderId=<folder-id>`: move a project. `--folder="Name"` creates a missing named folder; `--folderId=null` clears it.
-- `pandastudio project.list --folderId=<folder-id> --json` or `--topLevel=true`: filter projects. Rows include folderId, folderName, parentProjectId and origin.
+- `pandastudio project.list --folderId=<folder-id> --json` or `--topLevel=true`: filter projects. Rows include folderId, folderName and parentProjectId (`--full=true` adds origin). 50 per page: `--offset=<nextOffset>` for more, `--query=<name>` to find one.
 
 `project.new`, `project.duplicate` and `project.fork-from-shot` accept an optional
 `--folderId` destination. Folders are workspace-scoped and have no nesting.
