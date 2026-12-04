@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.397.0 -->
+<!-- version: 3.398.0 -->
 
 # PandaStudio
 
@@ -1394,7 +1394,14 @@ aspect and frames the speaker itself):
    after the first plan `--parts='["words","plan"]'` is usually enough.
    Without eyes, or for one click: `style.plan [--note] [--images=…]` (job)
    lets the user's connected AI write, validate and compile it
-   (`no_connected_ai` → ask them to connect one in Settings → AI).
+   (`no_connected_ai` → ask them to connect one in Settings → AI). A video
+   over 3 minutes is planned in parts at once (`--parts=auto`, the default):
+   a short outline request, ~2.5-minute parts up to 3 at a time (one at a
+   time after a rate limit), then a join check; the job result's `parts`
+   says how (outline `ai` / `fallback`, concurrency, joins fixed).
+   `--parts=whole` forces one answer, `--parts=4` four parts; leave it on
+   auto unless the user asks. A revise of a long plan re-plans only the
+   parts with notes.
 6. Review is the editor: the Style panel lists every scene with its options
    (pick, lock, note), and each pick recompiles the timeline at once.
    `style.review` returns `inEditor: true` and the picks: tell the user in two
