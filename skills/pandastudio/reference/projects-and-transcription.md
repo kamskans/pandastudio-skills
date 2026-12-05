@@ -543,6 +543,53 @@ computer's version, or keep theirs as a copy. Agents: check
 `project.sync-status` and tell the user before editing a project that is open
 elsewhere (`openElsewhere[].fresh`).
 
+**Google Drive, Dropbox, OneDrive and iCloud folders** all work the same way:
+PandaStudio writes into the folder the provider's desktop app keeps (Google
+Drive for desktop and the Dropbox app live under `~/Library/CloudStorage` on a
+Mac; `G:\My Drive` and `%USERPROFILE%\Dropbox` on Windows) and never signs in
+to the provider. Three things a synced folder can do, and what to do:
+- **Files only in the cloud** (Drive "stream files", Dropbox "online-only",
+  iCloud "optimize storage", OneDrive "files on demand"): `project.media-status`
+  lists them as `inCloud` and asks for the download; the editor shows
+  "Downloading N files from Google Drive". Before an export or package, run
+  `project.download-cloud-files --wait=true`. To stop it happening for one
+  project, `project.keep-downloaded --on=true` (per computer).
+- **Files still arriving** (`syncing`): a file smaller than when it was
+  saved, or media missing from the project's folder within a day of another
+  computer's save while the sync app runs. Wait; don't relink.
+- **Conflict copies**: two computers saved the project before the sync
+  service passed one save to the other, so it kept both under another name.
+  PandaStudio spots them by their shared project id (names like "Episode 2"
+  are not enough), hides the copy from My Projects, marks the card "2
+  versions" and shows a banner in the editor. `project.sync-status` lists them
+  as `conflicts`; ask the user, then `project.resolve-conflict --keep=this|other|both`.
+
+**Choosing the right folder.** In Google Drive for desktop, the user adds
+nothing under "Choose folders to sync from your computer to Drive": that
+screen BACKS UP local folders (Documents, Desktop), and other computers see
+those backups only under "Other computers", not as their own folder. Pick
+Google Drive in Settings → Projects instead; PandaStudio uses
+`My Drive/PandaStudio Projects`, which every computer signed in to the same
+Google account sees. `system.get-projects-location` checks it:
+- `account`: the account the folder belongs to (Google Drive email from the
+  `GoogleDrive-<email>` folder, Dropbox team, OneDrive organization). Both
+  computers must use the same one.
+- `placement.kind`: `other-computers` (inside Drive's "Other computers") or
+  `this-computer-only` (a plain folder chosen while a sync app is installed)
+  is the wrong place; offer `placement.suggested`. `shared-drive` (a Google
+  shared drive, or a OneDrive SharePoint library under
+  `OneDrive-SharedLibraries-<org>`) works if every computer syncs it.
+- **OneDrive**: the mount is `~/Library/CloudStorage/OneDrive-Personal` (or
+  `OneDrive-<organization>`) on a Mac, `%OneDrive%` / `OneDrive - <org>` on
+  Windows. Files On-Demand placeholders show as `inCloud`; Keep downloaded
+  sets "Always keep on this device" on Windows. OneDrive names conflict
+  copies `<name>-<COMPUTERNAME>`.
+- `library.others`: each computer keeps a small file in
+  `.pandastudio-library/` in the projects folder; the other computers' files
+  arriving here prove the folder is shared. None after a while
+  (`aloneForMs`): different account or folder on the other computer, or its
+  sync app is paused.
+
 **Media imported from elsewhere** (`system.set-copy-imported-media`): `auto`
 (default) copies it into the project folder only when the project is in a
 synced cloud folder; `always` / `never`. App-generated media always goes with

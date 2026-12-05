@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.408.0 -->
+<!-- version: 3.409.0 -->
 
 # PandaStudio
 
@@ -495,14 +495,53 @@ moved. Full guide: [`reference/projects-and-transcription.md`](reference/project
   `providerSyncAppWarning` / `syncAppWarning` / `warning` text. `true` only
   means the app was detected; it can still be paused or signed out, so never
   tell the user their projects are synced.
-- `project.media-status`: which media is missing or still downloading from
-  the cloud (it requests the download). Missing → `project.relink` (finds
-  files by name, size and fingerprint across the project folder, library,
-  recent folders and the usual user folders; `--mapping` for a file the user
-  located; `--dryRun=true` to preview).
+- **Is it the right folder?** `system.get-projects-location` also returns
+  `account` (the sync folder's account, e.g. the Google Drive email; every
+  computer must be signed in to the same one), `placement.kind` and
+  `library.others`. `other-computers` (a Google Drive backup of another
+  computer's folder) or `this-computer-only` (a plain folder while a sync
+  app is installed, e.g. Documents that Google Drive's "Choose folders to
+  sync from your computer" only BACKS UP) is the wrong folder: tell the user
+  and offer `system.set-projects-location --folder=<placement.suggested>`
+  (My Drive). The answer to "which folder do I add in Google Drive?" is
+  none: pick Google Drive in Settings → Projects (or `--provider=googledrive`)
+  and PandaStudio uses `My Drive/PandaStudio Projects`. `library.others`
+  lists the computers that really share the folder; empty after a while
+  (`aloneForMs`) usually means the other computer uses another account or
+  folder, or its sync app is paused. Two Google accounts (or a personal and a
+  work OneDrive) here: pick one with `--account=<email or org>` from
+  `cloudFolders[].accounts`. OneDrive works the same way (Files On-Demand =
+  `inCloud`; conflict copies are named `<name>-<COMPUTERNAME>`).
+- `project.media-status`: which media is missing, only in the cloud
+  (`inCloud`: iCloud / Google Drive "stream" / Dropbox "online-only" /
+  OneDrive placeholders, macOS and Windows; it requests the download) or
+  still arriving (`syncing`: partly written, or expected in the project's
+  folder right after another computer saved it; wait, never relink these).
+  Only `missing` → `project.relink` (finds files by name, size and
+  fingerprint across the project folder, library, recent folders and the
+  usual user folders; `--mapping` for a file the user located; `--dryRun=true`
+  to preview).
+- `project.download-cloud-files --wait=true` (2.1.93+, a job: `job.wait`):
+  downloads every cloud-only file and waits until all have arrived. Run it
+  before `export.start` or `project.package` when media-status shows
+  `inCloud` or `syncing`, so the export never stalls on a placeholder.
+- `project.keep-downloaded --on=true|false` (2.1.93+): keep the project's
+  media on THIS computer (Windows: "Always keep on this device"; macOS:
+  PandaStudio re-downloads what goes back to the cloud while it runs).
+  Per computer; the editor's More > Keep downloaded on this computer.
 - `project.sync-status`: who else has the project open (`openElsewhere`,
-  fresh = open right now on another computer) and which computer saved it
-  last. Warn the user before editing a project open elsewhere.
+  fresh = open right now on another computer), which computer saved it
+  last, `keepDownloaded`, and `conflicts`: copies the sync service made beside
+  the project after two computers saved it at once (Dropbox "conflicted
+  copy", iCloud "Name 2", Google Drive "Name (1)", OneDrive "Name-PC"; same
+  project id). Warn the user before editing a project open elsewhere.
+- `project.resolve-conflict --copy=<conflicts[].filePath> --keep=this|other|both`
+  (2.1.93+): `this` keeps the project and Trashes the copy; `other` puts the
+  copy's content into the project (same id); `both` makes the copy its own
+  project "<name> (<computer>)". The version not kept goes to Earlier
+  versions and the Trash. **Ask the user which version to keep.** Copies are
+  hidden from `project.list` (rows carry `conflictCopies: n`) and the editor
+  shows a banner with the same three choices.
 - `project.package --format=zip|folder` (job) bundles the project with all its
   media for another computer; `project.import-package --source=<zip|folder>`
   (job) brings one in as a new project.
@@ -3736,7 +3775,8 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   ("Live streaming a podcast" above; commands.md)
 - **project**, lifecycle — list, locate, current, read, show, new, open, save,
   duplicate, rename, set-folder, delete, fork-from-shot, batch, apply-edit-plan,
-  media-status, relink, sync-status, package, import-package, create-sample,
+  media-status, relink, sync-status, download-cloud-files, keep-downloaded,
+  resolve-conflict, package, import-package, create-sample,
   clear-edits
 - **project**, clips and layout — add-clip, move-clip, split-clip, remove-clip,
   set-clip-duration, set-clip-kind, set-clip-webcam, set-clip-layout,
