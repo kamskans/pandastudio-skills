@@ -469,71 +469,72 @@ cave*, NOT a card with the word "Cyclops"). The words belong in the voiceover.
 Motion-graphic text scenes are the WRONG tool here; use them only for an
 optional title card or a lower-third stat.
 
-**The user recorded the narration themselves** (their voice, not an AI one):
-skip steps 1-3 and 6. `project.add-voiceover --id=$PID --audioPath=<file>`
-(`job.wait`) puts the whole take on the timeline as the voice track and
-returns its `beats`; generate one image per beat (step 4) and place it with
-`media.image-to-video --durationMs=<beat.durationMs>` in beat order
-(step 5), so every image starts at its beat's `startMs`. Never cut or
-re-voice the take.
+**Build the scenes in ONE call: `project.add-narrated-scenes`.**
 
-1. **Break the topic into beats.** One clear VISUAL idea per beat (~8–20s of
-   narration). A 3–5 min video is ~12–20 beats.
-2. **Write the narration line** for the beat.
-3. **Generate the narration** → `media.generate-narration` (local Kokoro by
-   default). ONE beat per call (~40–60 words): Kokoro caps a single call around
-   ~25s, so long scripts get truncated. Grab its `durationMs`.
-4. **Generate the IMAGE** → `media.generate-image` with a vivid, LITERAL visual
-   prompt (subject, setting, lighting, mood, no on-screen words). 16:9 → `3:2`
-   (or `16:9`), 9:16 → `2:3` (or `9:16`). **Keep one art style across every
-   image** (state it in every prompt, e.g. "cinematic oil-painting, warm
-   dramatic light"). **No image connector?** Ask the user for one image per
-   beat (or use the project folder's images, or the images a recipe's `images`
-   blank collected) and Ken-Burns those instead.
-5. **Ken-Burns it as the next beat** → `media.image-to-video --id=$PID
-   --imagePath=<img> --durationMs=<beat narration + ~400ms> --aspectRatio=9:16
-   --zoom=in` (or `--zoom=out`, optional `--pan=left|right|up|down`). With
-   `--id` the still becomes the next main-track IMAGE CLIP (kind `image`,
-   filling the frame) and the zoom / pan a keyframed motion region over it: the
-   engine draws the full-resolution image every frame (nothing baked) and both
-   stay editable (the clip: `project.set-clip-duration`, move / split / remove;
-   the move: Motion keyframes or `project.set-keyframes --target=main
-   --regionId=<regionId>`). Returns `clipId`, `regionId` and `startMs`.
-   `--aspectRatio` sets the project frame on the first beat (16:9, 9:16, 1:1,
-   4:5); `--atIndex` inserts instead of appending. Alternate `in`/`out` across
-   beats. (Only reach for a `motion.render-html` Ken-Burns shell for a bespoke
-   CSS treatment — grain, parallax layers, vignette animation.)
-   Without `--id` the verb BAKES an MP4 and returns `videoPath` (feed it to
-   `project.add-clip --media=<videoPath>`); `--bake=true` with `--id` when the
-   user wants the file itself. A still WITHOUT a move is
-   `project.add-clip --media=<img> --durationMs=<ms>` (fills the frame;
-   `--fill=false` frames it like a video).
-6. **Lay the narration under it** → `project.add-audio --audioPath=…
-   --startMs=<the beat's startMs>`.
+1. **Break the topic into scenes.** One clear VISUAL idea per scene, 1 to 3
+   sentences (~8–20 s spoken; a Short ~3–6 s). A 10-minute video is ~40–60
+   scenes.
+2. **Write each scene's line and a LITERAL picture prompt** (subject, setting,
+   lighting, mood, no on-screen words), plus ONE shared art style for all of
+   them. **Agree the picture count with the user** (each is a paid generation
+   on their connector).
+3. **One call:**
+
+   ```bash
+   pandastudio project.add-narrated-scenes --id=$PID --aspectRatio=16:9 \
+     --style="cinematic oil painting, dramatic chiaroscuro light, rich earthy colours" \
+     --model=elevenlabs-direct --voice="<their voice>" \
+     --scenes='[{"say":"In 476, a teenage emperor handed over his crown.","prompt":"A frightened boy emperor handing a laurel wreath to a bearded general in a dim marble hall"}, …]'
+   pandastudio job.wait --id=<jobId> --timeoutMs=1800000
+   ```
+
+   It voices the WHOLE script as one take (omit `model` for the workspace
+   default, local Kokoro, which reads a long script in one go; `audioPath` =
+   the user's own recording of exactly these lines), makes the pictures 4 at a
+   time while it is voiced (the shared `style` keeps the look consistent;
+   `styleReference`, a picture or `"first"`, only when ONE character must be in
+   every picture: it copies the reference's people into all of them and is
+   about 4x slower), times the script against the take with local speech
+   recognition, and places everything in one write: each picture a full-frame
+   image clip (kind `image`) with a slow move (zoom in / out alternating, a
+   drift every third), changing ~150 ms before its line's first word, and the
+   narration as the voice track with its words in the transcript (captions and
+   style planning work at once). Returns `scenes[{ index, say, startMs, endMs,
+   clipId, imagePath, borrowedPicture? }]`, `pictures{ generated, own, failed
+   }`, `narration`, `timingsMs`, `warnings`.
+   A picture that failed twice borrows its neighbour's (`borrowedPicture`):
+   regenerate it with `media.generate-image` and swap it in with
+   `project.replace-clip-media --clipId`. When the image service stops (out of
+   credit, signed out) the rest borrow pictures too and `warnings` says why:
+   tell the user. **No image connector?** It fails
+   before spending anything (`NO_IMAGE_CONNECTOR`): ask the user for one
+   picture per scene (`scenes[].image`).
+4. **Faceless long-form:** `style.plan` with the faceless-long pack, story
+   mode, adds the title, detail pushes, cutaways, place labels, captions and
+   the score. Otherwise continue with step 7.
+
+**The user recorded the narration without a script** (they spoke freely):
+`project.add-voiceover --id=$PID --audioPath=<file>` (`job.wait`) puts the
+take on the timeline as the voice track and returns its `beats`; generate one
+image per beat and place it with `media.image-to-video --id=$PID
+--imagePath=<img> --durationMs=<beat.durationMs>` in beat order. Never cut or
+re-voice the take. (`media.image-to-video` is also the tool for a single extra
+still: with `--id` it appends an image clip with an editable motion region and
+returns `clipId`, `regionId`, `startMs`; `--atMs` makes it a cutaway over
+footage; without `--id` it bakes an MP4.)
+
 7. **Polish (expected):** a score under the narration: `project.compose-soundtrack
    --style=calm` (or `--style=short` for a Short) composes music and hits from
    the timeline and ducks it under the voice; for a long video (over ~3 min) a
    quiet library bed (`asset.list-music` → `project.add-audio --ducking=true`,
    volume ~0.15) is the better choice. Then burned captions
-   (faceless viewers often watch muted; transcribe the narration with
-   `--transcribe=true`), maybe ONE title card at the top.
+   (faceless viewers often watch muted; the narration's words are already in
+   the transcript), maybe ONE title card at the top.
 8. **Export** (16:9 for YouTube, 9:16 for a faceless short).
 
-**Timing rule:** each scene's length = its narration length; place each beat's
-narration at the `startMs` the verb returned (beats carry the +400ms tail, so
-never sum raw narration lengths). If Replicate isn't connected, image
-generation is unavailable: say so and offer bundled templates as a lesser
-fallback, or ask them to connect Replicate (Settings → Connectors →
-Connectors).
-
-```bash
-# One beat (9:16) — repeat per beat.
-IMG=$(pandastudio media.generate-image --prompt="a one-eyed giant in a torch-lit cave, cinematic oil-painting, warm dramatic light" --aspectRatio=2:3 --json | jq -r '.data.imagePath')
-NARR=$(pandastudio media.generate-narration --text="In the cave of the cyclops, Odysseus faced a giant who ate men whole." --voice=am_michael --json)
-DUR=$(echo "$NARR" | jq -r '.data.durationMs'); WAV=$(echo "$NARR" | jq -r '.data.audioPath')
-START=$(pandastudio media.image-to-video --id="$PID" --imagePath="$IMG" --durationMs=$((DUR + 400)) --aspectRatio=9:16 --zoom=in --json | jq -r '.data.startMs')
-pandastudio project.add-audio --id="$PID" --audioPath="$WAV" --startMs=$START --endMs=$((START + DUR)) --volume=1
-```
+**Timing rule:** `project.add-narrated-scenes` does the timing (each picture
+changes on its line's first word, on the 30 fps grid); never re-time the
+pictures by summing narration lengths.
 
 ## Downloading online video (`media.download-url`)
 

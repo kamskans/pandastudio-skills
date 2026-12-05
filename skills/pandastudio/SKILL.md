@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.405.0 -->
+<!-- version: 3.406.0 -->
 
 # PandaStudio
 
@@ -2822,7 +2822,7 @@ AI still writes and re-takes lines in their voice.
 B-roll stills over a talking head: "B-roll beats" above (ask first, place with
 `project.add-broll`; a picture from `media.generate-image` keeps its prompt on
 the beat, and `media.regenerate-image --id --regionId [--prompt]` swaps in a
-new picture in place, paid, only when the user asks); in a faceless video, `media.image-to-video` clips. See "Images" below for connectors, stickers and the
+new picture in place, paid, only when the user asks); in a faceless video, the picture clips of `project.add-narrated-scenes`. See "Images" below for connectors, stickers and the
 bring-your-own fallback. `media.generate-presenter` (Seedance, Replicate) makes a
 realistic AI presenter with its own voice (one take ≤30s; describe the person,
 the line in double quotes; never add narration on top), used as a camera-only
@@ -2858,21 +2858,34 @@ DEPICT each beat**, with slow Ken-Burns motion. No face, no camera.
 > "Cyclops". Words belong in the voiceover. A deck of animated text titles is a
 > title slideshow, the classic failure.
 
-The user recorded the narration themselves? `project.add-voiceover` first,
-then one image per returned beat, each `media.image-to-video
---durationMs=<beat.durationMs>` in order (no `project.add-audio`
-per beat: the recording is already the voice track).
+**Build it in ONE call: `project.add-narrated-scenes`.** Write the whole
+script as scenes, one per picture: `{ say, prompt }` (1 to 3 sentences, about
+8 to 20 s spoken; the prompt a literal picture of the line, never text) or
+`{ say, image }` for the user's own picture. Pass ONE shared `style` ("cinematic
+oil painting, dramatic light") and the voice (`model` / `voice` as
+`media.generate-narration`, or `audioPath` = the user's own recording of
+exactly those lines). It voices the whole script as one take, makes the
+pictures 4 at a time meanwhile, times the script against the take and places
+everything in one write: each picture a full-frame image clip with a slow move,
+changing on its line's first word, and the narration as the voice track with
+its words in the transcript. ASYNC (`job.wait`, a few minutes): returns
+`scenes[{ index, say, startMs, endMs, clipId, imagePath, borrowedPicture? }]`,
+`pictures.failed` and `timingsMs`. Never build it scene by scene (generate
+the narration, then the image, then `media.image-to-video`, then
+`project.add-audio`, per scene): a 10-minute video took 160 calls and 23
+minutes that way. Agree the picture count first (each is a paid generation);
+`style` alone keeps the look consistent; `styleReference` is ONLY for one
+character who must appear in every picture (it copies the reference's people
+into all of them and is about 4x slower).
+Then `style.plan` with the **faceless-long** pack (story mode) adds the title,
+pushes, cutaways, place labels, music and captions; a Short goes on to
+captions + `project.compose-soundtrack --style=short`. No image connector?
+Ask the user for their own pictures (`scenes[].image`) instead of stopping (see
+"Images"). Full pipeline: media-generation.md "Faceless videos".
 
-Per beat (~8–20 s): write the line → `media.generate-narration` (one beat per
-call; Kokoro caps ~25 s) → `media.generate-image` (literal scene, no text, ONE
-art style stated in every prompt; 16:9 → `3:2`, 9:16 → `2:3`) →
-`media.image-to-video --id --imagePath --durationMs=<narration+400>
---aspectRatio --zoom=in|out [--pan]` (appends an editable image clip + motion
-region, returns `startMs`; alternate in/out) → `project.add-audio --audioPath
---startMs=<that startMs>`. Then a quiet ducked music bed, captions, maybe one
-title card. No image connector? Ask the user for their own images (one per
-beat) instead of stopping (see "Images"). Full pipeline + example:
-media-generation.md "Faceless videos".
+The user already has the narration as a recording but no script (they spoke
+freely)? `project.add-voiceover` first, then one picture per returned beat,
+each `media.image-to-video --durationMs=<beat.durationMs>` in order.
 
 **Changing one scene's picture** ("swap the image at 0:20", a regenerated
 image): `project.replace-clip-media --clipId=<clip> --media=<new file>` swaps
