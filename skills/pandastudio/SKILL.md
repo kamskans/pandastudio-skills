@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.411.0 -->
+<!-- version: 3.412.0 -->
 
 # PandaStudio
 
@@ -3079,6 +3079,16 @@ safe", and relay `warnings`.
   once that connecting Replicate or Higgsfield in Settings → Connectors lets
   you generate them.
 - Thumbnails (`export.generate-thumbnail`) use the same connector order.
+
+## Agent cursors (the user watches you edit)
+
+PandaStudio 2.1.93 and later: while you edit the project open in the editor, every write shows as your own animated cursor on the timeline (a colour and a name tag), flying to what you added, moved, trimmed or cut. Nothing to call: it follows your normal edit verbs, and it never slows them. Parallel calls of one agent show as numbered cursors ("Juno 2"), jobs you start as their own ("Juno · emoji"). The in-app chat's cursor wears the editor persona's name; an outside client wears its MCP client name ("Claude Code", "Codex").
+
+To name yourself (for example several agents or sub-agents run from one setup), set these in the MCP server's or the CLI's environment:
+- `PANDASTUDIO_AGENT_NAME` the name on your cursor (up to 40 characters).
+- `PANDASTUDIO_AGENT_ID` a stable id (letters, digits, `.`, `_`, `:`, `-`; up to 64), one per agent. Without it each MCP server process is one agent, and the CLI counts the shell that runs it as one agent.
+
+The user can turn the cursors off (Settings, AI, Your editor, or the pointer button on the timeline toolbar). Edits land the same either way.
 
 ## Connectors (Higgsfield, fal, HeyGen, ElevenLabs, Fish Audio, Replicate, your own)
 
