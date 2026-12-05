@@ -63,10 +63,18 @@ below are measured, not vibes. `shorts-styles.md` is the sibling file for
 ## 2. Recipes (pick by content, mirror of the shorts recipes)
 
 **Default when the user names no style:** whatever `recipe.pick` returns as
-`defaultId` for this footage (on camera: the Course explainer recipe, animated
-diagrams beside a portrait camera card). Run it with `recipe.apply-style` +
-`recipe.render`, then follow its prompt. The Ali style recipe
-(`educator-talking-head-chapters`) is for when the user asks for that look.
+`defaultId` for this footage. On camera that is the Lesson style pack (the Ali
+style: title card and goals, a chapter card per section, numbered points,
+process diagrams and numbers beside you in a portrait card, a recap). In
+Lesson a spoken process (steps in order, input to output, a loop) is
+animated, never listed: process-flow and process-tour are motion-graphic
+animations (the thing worked on flies through one station per step, each
+station's icon drawing itself and acting the step out on its word), and a
+loop is a process-loop; numbered-list is capped at
+2 per video (`maxPerVideo`: the plan is refused past it): run it with the style-pack
+flow (`style.apply` → `style.plan` → `style.render`). Keep it unless the user
+asks for another look or the video clearly is one; Talking head is the
+punchier news-style alternative.
 Pick product-review or dev-explainer only when the user asks for that look or
 the content clearly is a review or a code walkthrough AND they named no style.
 

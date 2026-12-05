@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.401.0 -->
+<!-- version: 3.405.0 -->
 
 # PandaStudio
 
@@ -1315,8 +1315,12 @@ Seamline in beta), plus native packs such as `hype`. Other packs have their
 own `aspect` (9:16, 16:9 or 1:1) and `footage` (camera, screen,
 camera+screen, podcast, none): choose one that fits the project.
 `recipe.pick` lists the packs that fit (`kind: "style-pack"`, Editorial Proof
-the default for a camera Short) and drops the recipes they retire
-(`replaces`). A named recipe or creator style wins.
+the default for a camera Short, Lesson the default for a long 16:9 video of
+one person to camera) and drops the recipes they retire (`replaces`). A
+named recipe or creator style wins. For a long video to camera, keep Lesson
+unless the user asks for another look or the video clearly is one (a
+product review, a code walkthrough): Talking head is the punchier news-style
+alternative, offered, not picked by default.
 
 **The flow** (a landscape long-form source is cut to the moment first with
 `export.generate-shots` + `project.fork-from-shot`; the pack crops to its
@@ -1365,6 +1369,13 @@ aspect and frames the speaker itself):
    scenes with `style.update-scenes` as below. A shorter edit, with eyes (you
    can view images): write the edit document →
    `style.write-plan --plan=…` until `ok` (fix each error's path / fix).
+   Its warnings carry the director's pacing notes on your picks (app 2.1.93
+   and later): text on screen too briefly to read (about letters / 15 + 1 s,
+   a list's last item that long after it lands), the same graphic three
+   scenes running, and in Lesson more than 45 s of graphics without a scene
+   on the speaker. Fix the ones that matter with `style.update-scenes`
+   (shorter text, a wider scene, another option); `style.plan` fixes most of
+   them itself by moving the pick to a scene's other option.
    Show the plan taking shape while you decide it: every 3-4 scenes, call
    `style.draft-scenes --scenes='[…]'` with ONLY that new batch, before
    `style.write-plan` (app 2.1.84 and later; skip it on an older app). Each
@@ -1531,7 +1542,10 @@ memory, wins. Otherwise, for any "edit my video" / "make this a Short" /
    landscape long-form camera footage (a `project.fork-from-shot` fork, a
    landscape source set to 9:16, or `--format=short` on a 16:9 project) is
    `fromLongForm: true` and gets that situation's own `defaultId`.
-2. Read the transcript and choose the ONE candidate whose `pickWhen` matches
+2. A long 16:9 video of one person to camera: keep `defaultId` (the Lesson
+   style pack) unless the user asks for another look or the video clearly is
+   one (a product review, a code walkthrough). Anything else: read the
+   transcript and choose the ONE candidate whose `pickWhen` matches
    what is actually said: a numbered list, a story, one blunt claim, things you
    can show, a result with numbers. `defaultId` when none clearly fits: never
    swap it for a plain captions-and-zooms edit. The user's own saved recipes
@@ -3207,7 +3221,7 @@ the sides, a before/after wipe, a swap), `device` (a capture in a phone,
 laptop, browser or window with a spotlight and push-in; typed code; a
 terminal; a waveform player), `document` (a script card whose sections light,
 a grid of pages), `diagram` (hub, satellites orbiting, flow chain, link, map
-route), `card` (a frosted glass card whose rows check in and grow it) and
+route, a cycle for a loop, a tour that flies the camera step to step, a journey that animates a process: the thing worked on flies through stations that act each step out), `card` (a frosted glass card whose rows check in and grow it) and
 `assistant` (an AI answer typed and streamed in, a search, chat bubbles).
 Shapes in [`reference/motion-elements.md`](reference/motion-elements.md).
 

@@ -34,8 +34,9 @@ top. Apply to every clip via `project.set-clip-lut`. Skip for `loom`.
 When the user says *"like Ali Abdaal's videos"* / *"MKBHD style"* /
 *"MrBeast-style"* / etc., start from the matching base profile, then apply the
 overrides below on top. Unlisted styles → base profile. For the Ali Abdaal
-look on on-camera footage, the app's **Ali style** recipe
-(`educator-talking-head-chapters`) supersedes this row: run the recipe.
+look on on-camera footage, the **Lesson** style pack (which replaced the Ali
+style recipe `educator-talking-head-chapters`, and is the default for long
+videos to camera) supersedes this row: run the pack.
 
 | Style | Base profile | Pacing | LUT | Music | Caption template | Motion-graphic cadence + notes |
 |---|---|---|---|---|---|---|
