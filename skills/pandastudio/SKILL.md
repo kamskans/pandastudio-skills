@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.407.0 -->
+<!-- version: 3.408.0 -->
 
 # PandaStudio
 
@@ -2861,9 +2861,21 @@ DEPICT each beat**, with slow Ken-Burns motion. No face, no camera.
 > "Cyclops". Words belong in the voiceover. A deck of animated text titles is a
 > title slideshow, the classic failure.
 
+**Ask first, in one question card:** (a) how often the picture changes: a
+long video defaults to ONE PICTURE EVERY 15 SECONDS (about 40 for 10 minutes,
+each held with a slow zoom and drift across it; 104 pictures for 10 minutes is
+too many), a Short to one every 4 s; and (b) where the pictures come from:
+generated (paid, the user's image connector), FREE pictures found on public
+sources (`scenes[].search`: Wikimedia Commons and Openverse always, Pexels and
+Pixabay with the user's free keys in Settings → Connectors; strongest for real
+places, people, history and science), their own, or a mix.
+
 **Build it in ONE call: `project.add-narrated-scenes`.** Write the whole
-script as scenes, one per picture: `{ say, prompt }` (1 to 3 sentences, about
-8 to 20 s spoken; the prompt a literal picture of the line, never text) or
+script as scenes, one per picture at the agreed pacing: `{ say, prompt }`
+(a long video: 2 to 4 sentences, about 15 s spoken; the prompt a literal
+picture of the line, never text), `{ say, search }` (a few concrete words for
+a free picture: "Roman Colosseum", "Visigoth warriors illustration"; add
+`prompt` too and it generates only when nothing free fits) or
 `{ say, image }` for the user's own picture. Pass ONE shared `style` ("cinematic
 oil painting, dramatic light") and the voice (`model` / `voice` as
 `media.generate-narration`, or `audioPath` = the user's own recording of
@@ -2873,7 +2885,11 @@ everything in one write: each picture a full-frame image clip with a slow move,
 changing on its line's first word, and the narration as the voice track with
 its words in the transcript. ASYNC (`job.wait`, a few minutes): returns
 `scenes[{ index, say, startMs, endMs, clipId, imagePath, borrowedPicture? }]`,
-`pictures.failed` and `timingsMs`. Never build it scene by scene (generate
+`pictures.failed`, `pictures.credits` (put them in the video description:
+CC BY / BY-SA pictures need a credit) and `timingsMs`. To let the user pick
+free pictures themselves, `media.search-images --query=<words>` returns
+thumbnails with licence and credit; `--download=true --pick=<n>` saves one for
+`scenes[].image` or B-roll. Never build it scene by scene (generate
 the narration, then the image, then `media.image-to-video`, then
 `project.add-audio`, per scene): a 10-minute video took 160 calls and 23
 minutes that way. Agree the picture count first (each is a paid generation);

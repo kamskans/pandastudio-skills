@@ -471,20 +471,28 @@ optional title card or a lower-third stat.
 
 **Build the scenes in ONE call: `project.add-narrated-scenes`.**
 
-1. **Break the topic into scenes.** One clear VISUAL idea per scene, 1 to 3
-   sentences (~8–20 s spoken; a Short ~3–6 s). A 10-minute video is ~40–60
-   scenes.
-2. **Write each scene's line and a LITERAL picture prompt** (subject, setting,
-   lighting, mood, no on-screen words), plus ONE shared art style for all of
-   them. **Agree the picture count with the user** (each is a paid generation
-   on their connector).
-3. **One call:**
+1. **Ask the user first, in one question card:** how often the picture
+   changes (long video default: one every 15 s, about 40 pictures for 10
+   minutes; a Short: one every ~4 s) and where pictures come from: generated
+   (paid, their image connector), free pictures from public sources
+   (`scenes[].search`), their own, or a mix.
+2. **Break the topic into scenes at that pacing.** One clear VISUAL idea per
+   scene; at 15 s that is 2 to 4 sentences (about 35 to 40 words). Each long
+   scene is held with a slow zoom AND a drift across the picture, so it never
+   sits still.
+3. **Give each scene its picture:** a LITERAL `prompt` (subject, setting,
+   lighting, mood, no on-screen words) plus ONE shared art style, or a
+   `search` of a few concrete words for a free picture (real places, people,
+   objects and events find the best ones: "Hagia Sophia interior",
+   "Visigoth warriors illustration"), or both (search first, generate only
+   when nothing free fits).
+4. **One call:**
 
    ```bash
    pandastudio project.add-narrated-scenes --id=$PID --aspectRatio=16:9 \
      --style="cinematic oil painting, dramatic chiaroscuro light, rich earthy colours" \
      --model=elevenlabs-direct --voice="<their voice>" \
-     --scenes='[{"say":"In 476, a teenage emperor handed over his crown.","prompt":"A frightened boy emperor handing a laurel wreath to a bearded general in a dim marble hall"}, …]'
+     --scenes='[{"say":"In 476, a teenage emperor handed over his crown.","prompt":"A frightened boy emperor handing a laurel wreath to a bearded general in a dim marble hall"}, {"say":"The city he lost had stood for a thousand years.","search":"Roman Forum ruins"}, …]'
    pandastudio job.wait --id=<jobId> --timeoutMs=1800000
    ```
 
@@ -497,19 +505,28 @@ optional title card or a lower-third stat.
    about 4x slower), times the script against the take with local speech
    recognition, and places everything in one write: each picture a full-frame
    image clip (kind `image`) with a slow move (zoom in / out alternating, a
-   drift every third), changing ~150 ms before its line's first word, and the
+   drift every third, and on every scene of 9 s or more), changing ~150 ms before its line's first word, and the
    narration as the voice track with its words in the transcript (captions and
    style planning work at once). Returns `scenes[{ index, say, startMs, endMs,
-   clipId, imagePath, borrowedPicture? }]`, `pictures{ generated, own, failed
-   }`, `narration`, `timingsMs`, `warnings`.
+   clipId, imagePath, borrowedPicture? }]`, `pictures{ generated, found, own,
+   failed, credits? }`, `narration`, `timingsMs`, `warnings`.
+   **Free pictures** (`search`): Wikimedia Commons and Openverse always,
+   Pexels and Pixabay when the user added their free keys (Settings →
+   Connectors). Only licences fit for a monetised, cropped video come back
+   (public domain, CC0, CC BY, CC BY-SA, Pexels, Pixabay); each picture is
+   used once per video. `pictures.credits` lists the CC BY / BY-SA credits:
+   put them in the video description. For the user to choose pictures
+   themselves: `media.search-images --query=<words>` (thumbnails, licence,
+   credit), then `--download=true --pick=<n>` for `scenes[].image`.
    A picture that failed twice borrows its neighbour's (`borrowedPicture`):
    regenerate it with `media.generate-image` and swap it in with
    `project.replace-clip-media --clipId`. When the image service stops (out of
    credit, signed out) the rest borrow pictures too and `warnings` says why:
-   tell the user. **No image connector?** It fails
-   before spending anything (`NO_IMAGE_CONNECTOR`): ask the user for one
-   picture per scene (`scenes[].image`).
-4. **Faceless long-form:** `style.plan` with the faceless-long pack, story
+   tell the user. **No image connector?** Scenes with a `prompt` and no
+   `search` fail before anything is spent (`NO_IMAGE_CONNECTOR`): use free
+   pictures (`scenes[].search`) or ask the user for their own
+   (`scenes[].image`).
+5. **Faceless long-form:** `style.plan` with the faceless-long pack, story
    mode, adds the title, detail pushes, cutaways, place labels, captions and
    the score. Otherwise continue with step 7.
 
