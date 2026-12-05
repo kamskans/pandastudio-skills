@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.412.0 -->
+<!-- version: 3.413.0 -->
 
 # PandaStudio
 
@@ -1589,6 +1589,15 @@ memory, wins. Otherwise, for any "edit my video" / "make this a Short" /
    can show, a result with numbers. `defaultId` when none clearly fits: never
    swap it for a plain captions-and-zooms edit. The user's own saved recipes
    come first in `candidates`; prefer them when they fit.
+   **Effects asked for** ("with effects", "make it engaging", "use the
+   effects library", "like a YouTuber"): `talking-head-effects` (16:9, camera
+   or a screen recording with the camera) or `talking-head-effects-short`
+   (9:16), whatever the default. They are playbook recipes (`playbook` in
+   `recipe.get`): no style pack; `recipe.apply-style` sets captions, and
+   `recipe.render`'s prompt runs
+   [`reference/talking-head-effects.md`](reference/talking-head-effects.md)
+   with the whole effects library. Never run a style pack for a request that
+   asked for effects.
 3. Run `before` if present (a screen-recorded Short gets its vertical layout;
    a 16:9 project becoming a Short is cut out with `export.generate-shots` +
    `project.fork-from-shot` first, and the recipe runs on the fork).
@@ -1938,7 +1947,10 @@ Word and filler cuts land on the quietest point between the cut words and their 
    by format unless the destination profile says otherwise: vertical
    (Shorts / Reels / TikTok) `hormoziEmphasis`, long-form / 16:9 `classic`.
    Not `glowStack` (a loud yellow-orange gradient) unless the user asks.
-8. **Motion graphics** — follow the Motion-graphics Rules: decide what each
+8. **Motion graphics** — on a talking head, read and follow
+   [`reference/talking-head-effects.md`](reference/talking-head-effects.md)
+   (`skill_read file=talking-head-effects`; the library first, your own animation only to explain). Otherwise follow
+   the Motion-graphics Rules: decide what each
    beat should show, then choose a template or author it; vary by beat. Featured
    templates are good starting points for functional elements; camera-only /
    imported footage can lead with a `paper-panel` / `vox-side-panel` designed
@@ -2000,7 +2012,13 @@ constant push; never zoom inside a designed-segment window. Don't pre-ask.
 ### Which tool for which moment
 
 The pipeline makes a clean edit; these rules decide WHEN a native (2.0) tool
-earns its place. Plan them on the transcript beat map after cleanup. HOW (args,
+earns its place. For a talking-head edit "with effects" (or a full polish
+of a talking head or a camera + screen recording with no style pack or
+recipe), read [`reference/talking-head-effects.md`](reference/talking-head-effects.md)
+first (`skill_read file=talking-head-effects` over MCP), before the plan: one table from each kind of beat to the library piece that shows it
+(native elements and their looks, creator effects, VFX presets, templates),
+authored animation only for the explanations nothing in the library can show,
+and the rhythm caps. Plan them on the transcript beat map after cleanup. HOW (args,
 keyframe fields, examples): [`reference/native-motion.md`](reference/native-motion.md)
 and the doc named in the row.
 
@@ -3983,6 +4001,8 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - [`reference/native-motion.md`](reference/native-motion.md) — keyframes, motion tracks, speed ramps, freeze, reverse, adjustment layers, blend modes, masks, enter/exit, caption moves, Ken Burns stills.
 - [`reference/visual-edits.md`](reference/visual-edits.md) — zooms, trims, speed, crop, style, webcam and podcast layouts, clips, focus regions, speaker background, green screen, frame checks, reset.
 - [`reference/motion-elements.md`](reference/motion-elements.md) — native motion elements (keyword, chip, stamp, count, steps, slam, behind, lowerThird, highlight, endCard, progress, iconPop, and the creator effects: reelWall, cardFan, orbit, polaroids, wordWall, neon, bloom, scrapbook, keycaps, productCard, scrollList, splitScreen, mediaRig (12 looks of 3D picture cards), "@speaker" pictures; kineticText kinetic type (roll, clones, land, select) and wordDrum (wheel, drum, cloud); cardStack news cards and the chapter tracker): content shapes, style families, zones, behind-the-speaker, sound roles, word anchoring, `project.style-edit` rules tables, Shorts vs long-form recipes, when HTML instead.
+- [`reference/talking-head-effects.md`](reference/talking-head-effects.md) — a talking-head edit (long-form, Short, or a screen recording with the camera) built from the effects library: beat → element / creator effect / VFX preset / template table, one look, talk vs demo stretches, when to author your own explainer animation, rhythm caps, review.
+- [`reference/vfx.md`](reference/vfx.md) — VFX that follow a person: the 64 presets, the 12 effects, follow, look matching, camera lock.
 - [`reference/3d-captions.md`](reference/3d-captions.md): `project.add-3d-captions`, 3D camera captions on a talking-head hook (when to use, args, the result, limits).
 - [`reference/speech-timing.md`](reference/speech-timing.md) — timing zooms, keyword graphics, sound effects and music to the words the speaker stresses, for any format: speech map → cue sheet → picture → score; density by format; import checks (flat colour, green backdrop, vertical footage); a worked example.
 - [`reference/soundtrack.md`](reference/soundtrack.md) — `media.compose-soundtrack`: the one-timeline method, score format, every sound, tempo maths, recipes, the PandaCrawl worked example.
