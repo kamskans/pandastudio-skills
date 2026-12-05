@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.410.0 -->
+<!-- version: 3.411.0 -->
 
 # PandaStudio
 
@@ -221,7 +221,7 @@ connectors), so every request stays small. The rest come in groups: call
 call where you can (`{ "groups": ["styles", "captions", "audio", "export"] }`
 for a full edit in a style). Groups: graphics, elements (native motion
 elements, annotations), captions, styles, framing, look, audio, media, clips,
-transcript_extra, export, podcast, recording, ideas, reference, library.
+transcript_extra, export, podcast, recording, ideas, reference, library, vfx.
 `tools_load` with no groups lists every group's tools. Calling a grouped verb
 through `pandastudio_call` loads its group too. If your client doesn't refresh
 its tool list, `tools_load` returns the schemas: call those through
@@ -2988,6 +2988,66 @@ billed to them), `none`, or `"audio"` (their recording) on a line. Formats,
 rooms, faces, gestures, reactions and the direction notes:
 [`reference/sketches.md`](reference/sketches.md).
 
+## VFX that follow a person (`vfx.*`, PandaStudio 2.1.94+)
+
+"Put a title behind her", "a 1-2-3 stepper at his waist", "photos orbiting
+her", "a comment card next to him as he walks", "put fire on him", "give her a
+halo", "a name tag that follows him", "make the emoji follow her as she walks"
+= `vfx.*` (MCP group `vfx`). The person is tracked once per file (pose: head,
+shoulders, hands, hips, feet, cached), the effect rides the body part through
+the shot, grows as they come closer, and is drawn behind and / or in front of
+them. Same in preview, render-frame and export; zooms, reframes and layouts
+added later keep it on the person.
+
+1. **Presets first.** For a reel, a social graphic that rides the person is
+   a PRESET: `vfx.add --preset=<id> [--text] [--items='["..",".."]']
+   [--images='["/abs/a.jpg"]'] [--logo] [--avatar]` (ASYNC → job.wait). It is
+   a native element laid out in a body-sized box on its own body part (a title
+   behind her chest, a stepper at the waist, a card beside her) and grows as
+   she comes closer. `vfx.list` gives all 64 with what each does and what to
+   fill in. Pick by the moment: a hook line = titles (gold-serif-behind,
+   outline-behind, gradient-word, italic-whip, title-reveal ...); a how-to =
+   steps (step-sequence, steps-list, connected-steps, number-counter); photos
+   of the topic = photos / stacks / walls / flythrough (carousel, card-fan,
+   media-orbit, stacking-cards, tiled-gallery, media-tunnel ...); proof =
+   social (comment-card, social-post, bubble-thread, notice-stack); the close =
+   logo-ending. Fill them with the creator's own words and pictures, never the
+   defaults. Reference: reference/vfx.md.
+2. **Effects.** `vfx.add --effect=fire|lightning|aura|outline|sparkles|halo|orb|spotlight|nameTag|shockwave|hearts|speedLines
+   [--atMs | --wordId] [--durationMs] [--point='{"x":50,"y":30}'] [--person] [--anchor]`
+   (ASYNC → job.wait). No point and no person = the main person. A point
+   (frame %) picks the person under it and the body part nearest it.
+   `vfx.list` describes each effect and its default body part. nameTag takes
+   `--text` (and `--subtitle`); colours `--color` / `--color2`; `--size`,
+   `--intensity`, `--amount` (particles).
+3. **Any layer can follow.** `vfx.follow --layerType=element|annotation|overlay
+   --layerId` makes a keyword, sticker, emoji, image or callout follow someone
+   (an annotation / overlay keeps where it sits relative to them; `--centre`
+   moves it). After changing a following layer's timing, run `vfx.follow` again
+   (it keeps the person and the body part).
+4. **How it follows.** `vfx.set-follow --untilMs` = Stop following from there
+   (it holds; `null` resumes), `--scaleWithDistance=false` keeps its size,
+   `--tilt=true` turns with the head, `--offset='{"x":0,"y":-0.5}'` (body
+   heights). `vfx.unfollow` detaches.
+5. **Blend it in.** `vfx.set-look --matchColour=true --motionBlur=auto
+   --grain=0.2` on any motion element, annotation or overlay.
+6. **Keep them in frame.** `vfx.lock-camera [--clipId] [--mode=steady|locked]
+   [--strength=0..1] [--zoom=1..3]` (ASYNC): the clip's framing follows the
+   person's body (a vertical cut of a landscape walking shot, or a punch-in
+   that follows). It replaces the clip's auto-reframe; `--off=true` removes it.
+7. **Check.** `project.render-frame` at the start, middle and end of the
+   preset or effect, and when the person is closest. Restyle with
+   `project.update-motion-element` (content), remove with
+   `project.remove-motion-element`.
+
+Who is there: `vfx.track-people` (ASYNC) lists people ids with when they are
+seen; `project.read` clipStates[].people shows the state without starting a
+pass. Effects drawn behind the person need the person cut out: a clip with a
+baked matte gives clean edges; without one the behind part falls back to a
+soft glow. Errors: `no_people`, `person_not_seen` (nobody at that moment: pick
+another atMs), `person_not_found`. Details:
+[`reference/vfx.md`](reference/vfx.md).
+
 ## Images — the user's own connector first, their own pictures as fallback
 
 `media.generate-image --prompt [--aspectRatio=1:1|3:2|2:3|4:3|3:4|16:9|9:16]
@@ -3274,7 +3334,11 @@ bloom), `scrapbook` (ransom-note letters), `keycaps` (keys falling),
 `productCard` (add to cart), `scrollList` (a scrolling phone list),
 `splitScreen` (three scenes), `ribbon` (glass ribbon: a glowing 3D band wound
 behind her, `veil` darkening the room around her, `spheres` floating glass
-spheres; it draws under the other elements on its layer), the interaction
+spheres; it draws under the other elements on its layer), `mediaRig` (one
+3D picture engine in 12 looks: `ring`, `orbitBurst`, `columns`, `trail`,
+`flicker`, `toss`, `grid`, `tiles`, `corridor`, `curvedWall`, `dive`,
+`tunnel`; `focus` opens or closes on one picture filling the box, `cues`
+time its steps, and with `follow.frame` it fits the followed box), the interaction
 and ground graphics (`link`: lines that draw in with a dot travelling along
 them, for links, process flows and hubs; `cursor`: a pointer or tap dot that
 glides to points, clicks, drags a thing into place; `mark`: highlight / box /
@@ -3289,7 +3353,14 @@ extraGuides for Prop Room; beats timed in ms), twin speaker stickers
 (`sticker { image: "@speaker", twin: true }`), `cardStack` (news cards with tags building one by
 one on their words under a heading pill, sized for the middle third of a
 `podcast-three-column` section) and `chapter` (a "Chapter 2 of 3" tracker pill
-beside the date and title). **The default for keyword graphics** on talking
+beside the date and title). **Kinetic type**: `kineticText` (a short
+phrase, each word on its word with `cueWordIds`: `roll` blocks rolling on
+over a faint grid, `clones` a word stepping out in outlined copies, `land`
+words landing big one under another with the view framing each then pulling
+back, `select` typed under a caret then a pointer drags a selection back) and
+`wordDrum` (2-12 words, one per beat: `wheel` on the rim of a huge wheel,
+`drum` a turning drum with the middle line big, `cloud` popping in round the
+speaker, far words behind her). Both follow a person (`follow`). **The default for keyword graphics** on talking
 heads and Shorts. **Data, comparison and device graphics**, each item landing
 on the word that says it (`cueWordIds`): `chart` (line, bars, benchmark tiers,
 value bars), `table` (grid, price list with `"~$49~ $19"` strikes, rank list
@@ -3300,19 +3371,35 @@ terminal; a waveform player), `document` (a script card whose sections light,
 a grid of pages), `diagram` (hub, satellites orbiting, flow chain, link, map
 route, a cycle for a loop, a tour that flies the camera step to step, a journey that animates a process: the thing worked on flies through stations that act each step out), `card` (a frosted glass card whose rows check in and grow it) and
 `assistant` (an AI answer typed and streamed in, a search, chat bubbles).
+**Social cards** (`socialCard`, `look`: `comment` with a highlighter and
+ticking likes, `thread` the view travels down, `post` with live counters
+and a like burst, `bubbles` a text conversation with tapbacks and a read
+receipt, `notice` notification banners stacking): when the speaker reads a
+comment, quotes a post or a message, or a notification is the story.
+Make it ride beside the person with `vfx.follow`. Original layouts, no logos.
 Shapes in [`reference/motion-elements.md`](reference/motion-elements.md).
 
 - **"@speaker"** in any picture slot (`images`, `image`) is the speaker's own
   live shot; the picture types default to it, a sticker cuts her out of it.
-  `layer: around` (orbit, polaroids) passes cards behind and in front of her.
+  `layer: around` (orbit, polaroids, mediaRig) passes cards behind and in front of her.
   Run `project.detect-face` first so they centre on the face; neon / bloom /
   scrapbook go `layer: behind` only when there is headroom above the head.
   **Creator effects are for single moments too, not only the reel:** reach
   for one when a line asks for it (the speaker's own output → `reelWall`, a
-  reveal of a set → `cardFan`, their tools → `orbit`, memories → `polaroids`,
+  reveal of a set → `cardFan`, their tools → `orbit`, memories → `polaroids`, a run of pictures or
+  clips flying round them → `mediaRig`,
   "part of me..." → twin stickers, the one word the video is about →
   `wordWall`, a product they name with a price → `productCard`, a long list
-  said fast → `scrollList`, "three ways" → `splitScreen`). Limits: 2-4 per
+  said fast → `scrollList`, "three ways" → `splitScreen`). Social preset
+  options on the same types (shapes in the reference): `orbit` `labels`
+  (pills orbiting her), `motion: "step"`, `focus`; `cardFan` `pivot` (a wheel
+  off an edge, one slot per cue); `polaroids` `arrange: "stack"`, `exit`,
+  `order: "reverse"`; `steps` `rail` (cards on a tilted conveyor);
+  `wordWall` `items` (a tag wall), `logo`, `sway`; `scrollList`
+  `activeImage`; `diagram` journey / tour `stationLook: "card"`; `endCard`
+  `logo`; `card` `badge` (release notes); `chapter` `look: "stepper"` (at the
+  waist); `count` `look: "odometer"`, `headline`. Each draws inside the
+  person's box when the element follows them. Limits: 2-4 per
   Short, 0-2 per long-form video, never twice in a row; behind / around ones
   need one person on a steady camera (person matte), so not on screen
   recordings or a two-person podcast layout. Full moment table, needs and
@@ -3350,6 +3437,14 @@ Shapes in [`reference/motion-elements.md`](reference/motion-elements.md).
   `typeSpeed`, 5-80 characters per second) and a subtitle that wraps. Style a
   smaller line on its own with `style.secondary { size, opacity, color }`
   (a count's label, a subtitle), the main text with `style.opacity`.
+- Reel titles (2.1.94+): keyword `motion: reveal | sweep`, `tilt3d` / `whip`
+  on a slide, `look: "poster"` (+ `kicker`), `blocks`; highlight `look:
+  "brush"`, `glow`; chip `glowEdge`; ticker `rows` 2-4 + `settle`, `enter:
+  "scatter"`, `path: "wave"`; crawl `mode: "push"` + `snapFlat`; typewriter
+  lower third `lines`, `caretGlow`, `frame`; assistant search `collapseTo`;
+  a gradient word with `{gold:word}` or a face's `gradient: [a, b]`. All
+  draw on a followed person's box. Table: "Kinetic title options" in the
+  reference.
 - `zone: auto` keeps them off the face; `layer: behind` puts any element
   behind the speaker; `sound` is a role the score plays (call
   compose-soundtrack last). Verify with `project.render-sheet`.
@@ -3877,7 +3972,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - [`reference/transcript-editing.md`](reference/transcript-editing.md) — the transcript edit loop, fillers, bad takes, silences, find-replace caveats, fixes that survive re-transcription.
 - [`reference/native-motion.md`](reference/native-motion.md) — keyframes, motion tracks, speed ramps, freeze, reverse, adjustment layers, blend modes, masks, enter/exit, caption moves, Ken Burns stills.
 - [`reference/visual-edits.md`](reference/visual-edits.md) — zooms, trims, speed, crop, style, webcam and podcast layouts, clips, focus regions, speaker background, green screen, frame checks, reset.
-- [`reference/motion-elements.md`](reference/motion-elements.md) — native motion elements (keyword, chip, stamp, count, steps, slam, behind, lowerThird, highlight, endCard, progress, iconPop, and the creator effects: reelWall, cardFan, orbit, polaroids, wordWall, neon, bloom, scrapbook, keycaps, productCard, scrollList, splitScreen, "@speaker" pictures; cardStack news cards and the chapter tracker): content shapes, style families, zones, behind-the-speaker, sound roles, word anchoring, `project.style-edit` rules tables, Shorts vs long-form recipes, when HTML instead.
+- [`reference/motion-elements.md`](reference/motion-elements.md) — native motion elements (keyword, chip, stamp, count, steps, slam, behind, lowerThird, highlight, endCard, progress, iconPop, and the creator effects: reelWall, cardFan, orbit, polaroids, wordWall, neon, bloom, scrapbook, keycaps, productCard, scrollList, splitScreen, mediaRig (12 looks of 3D picture cards), "@speaker" pictures; kineticText kinetic type (roll, clones, land, select) and wordDrum (wheel, drum, cloud); cardStack news cards and the chapter tracker): content shapes, style families, zones, behind-the-speaker, sound roles, word anchoring, `project.style-edit` rules tables, Shorts vs long-form recipes, when HTML instead.
 - [`reference/3d-captions.md`](reference/3d-captions.md): `project.add-3d-captions`, 3D camera captions on a talking-head hook (when to use, args, the result, limits).
 - [`reference/speech-timing.md`](reference/speech-timing.md) — timing zooms, keyword graphics, sound effects and music to the words the speaker stresses, for any format: speech map → cue sheet → picture → score; density by format; import checks (flat colour, green backdrop, vertical footage); a worked example.
 - [`reference/soundtrack.md`](reference/soundtrack.md) — `media.compose-soundtrack`: the one-timeline method, score format, every sound, tempo maths, recipes, the PandaCrawl worked example.

@@ -264,6 +264,19 @@ Project-agnostic media generation. `media.generate-image` runs GPT Image 2.6 on 
 | `connector.tools` | `connector`, `tool`, `search`, `sizes` (all optional) | Browse a connected service's tools: one line per tool, or one tool's full input schema (`tool`). `sizes` reports schema cost in tokens. |
 | `connector.call` | `connector`, `tool` (required), `args`, `timeoutMs`, `async` | Run one tool on a connected service. Returns `data`/`text`/`structured`, `links` (media.import them) and `files` (inline images/audio saved to disk). `async` returns a jobId for job.wait. |
 
+## vfx.* (VFX that follow a person: reference/vfx.md, 2.1.94+)
+
+| Command | Args | What it does |
+|---|---|---|
+| `vfx.list` | none | The effect library: description, where it is drawn (behind / front / both), default body anchor; the anchors. |
+| `vfx.track-people` | `clipId`, `force` | ASYNC. Track the people in video clips (cached per file). Result per clip: `people [{ person, firstMs, lastMs, coverage }]` (source ms). |
+| `vfx.add` | `effect` (required), `atMs` \| `wordId`, `durationMs`, `color`, `color2`, `intensity`, `size`, `amount`, `text`, `subtitle`, `layer`, `follow`, `point`, `person`, `anchor`, `scaleWithDistance`, `smoothing`, `tilt`, `look` | ASYNC. Add a vfx effect that follows a person. Result `{ elementId, element, follow: { person, anchor, offset, samples }, revision }`. Errors carry `no_people`, `person_not_seen`, `person_not_found`, `no_video`. |
+| `vfx.follow` | `layerId` (required), `layerType` (`element` \| `annotation` \| `overlay`), `atMs`, `point`, `person`, `anchor`, `centre`, `scaleWithDistance`, `smoothing`, `tilt`, `look` | ASYNC. Make any layer follow a person, or re-bake a following one (keeps its person and anchor). |
+| `vfx.set-follow` | `layerId` (required), `layerType`, `untilMs` (number \| null), `scaleWithDistance`, `tilt`, `offset` | Change how it follows without tracking again: Stop following from `untilMs`, size, head tilt, offset in body heights. |
+| `vfx.unfollow` | `layerId` (required), `layerType` | Detach the layer from the person. |
+| `vfx.lock-camera` | `clipId`, `person`, `point`, `atMs`, `mode` (`steady` \| `locked`), `strength` (0..1), `zoom` (1..3), `off` | ASYNC. Keep a person in frame: the clip's framing follows their body (a reframe track; replaces auto-reframe). `off` removes it. |
+| `vfx.set-look` | `layerId` (required), `layerType`, `matchColour`, `motionBlur` (`auto` \| `off` \| 1..360), `grain` (0..1), `look` (null clears) | Blend a layer into the shot. |
+
 ## sketch.* (2D cartoon sketches: reference/sketches.md)
 
 | Command | Args | What it does |
