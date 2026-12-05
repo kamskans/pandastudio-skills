@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.409.0 -->
+<!-- version: 3.410.0 -->
 
 # PandaStudio
 
@@ -1874,6 +1874,12 @@ it; still `chat.ask` before anything that spends money.
 The pipeline below is the cleanup every edit gets, then the STYLE from a recipe
 (`recipe.pick`, "Recipes" above). Steps 7-10 are the fallback for when no
 recipe runs (no candidate fits, or the user asked for a plain clean-up).
+"Full polish", "a good style", "edit my video" are NOT a plain clean-up: they
+get the recipe's style (load the `styles` tool group first). A plan step that
+names the style ("Talking-head style and captions") can only be marked done
+once a style pack or graphics are in the project; `plan.update-step` refuses
+it otherwise. Captions and zooms alone are not a style: if the user really
+asked for a plain edit, mark that step `skipped` and say why.
 
 When the user asks to **edit / polish / clean up** without naming an
 operation, run this in the lanes of "Start here" (top of this skill): the
