@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.406.0 -->
+<!-- version: 3.407.0 -->
 
 # PandaStudio
 
@@ -2609,7 +2609,10 @@ overlay with `motion.render-html`. A first-class capability, not a fallback:
 on explainer and educational edits, expect most of the "how/why" beats to be
 authored. Keep it in the video's system (brand palette, the same type and the
 house motion grammar) so authored and template graphics read as one edit, and
-verify it with `motion.screenshot` before rendering. Detail and patterns:
+verify it with `motion.screenshot` before rendering (check frames from
+`motion.screenshot` and `motion.verify-frames` clear themselves after two
+weeks; pass `keep: true` to a screenshot meant to be placed or handed over).
+Detail and patterns:
 [`reference/custom-html.md`](reference/custom-html.md),
 [`reference/examples.md`](reference/examples.md).
 
