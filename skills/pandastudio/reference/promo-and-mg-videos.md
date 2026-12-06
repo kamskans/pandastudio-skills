@@ -224,6 +224,14 @@ render-film, templates):
 
 ## Mandatory verification (do all of it before you hand anything over)
 
+0. **Motion check (required).** Every `motion.render-html` / `motion.render-film`
+   result carries `qa.findings`. Fix every `high` and `medium` one, then run
+   `motion.check` on the same source (`--frames` for the film) until none is
+   left; `--sheet=true` shows the worst moments with red boxes (read
+   `sheetPath`). It catches what 1 s frame sheets miss: a headline cut by the
+   edge mid-push, a label sliding under a card, a line mask a few pixels too
+   short, a dead stretch between beats. Mark anything meant to bleed off the
+   edge with `data-bleed` instead of moving it.
 1. **Render-sheet review.** For every scene, `motion.screenshot` at each reveal
    and one mid-move; after assembly, `project.render-sheet` (or frames every
    1 s tiled) of the whole film. Look at it. Fix, re-render, look again.

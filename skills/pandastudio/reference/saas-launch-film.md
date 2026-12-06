@@ -466,6 +466,11 @@ Run the mandatory checklist in [promo-and-mg-videos.md](promo-and-mg-videos.md)
 (render sheet, text inside the frame, timing, sound sync, loudness, grammar).
 For this recipe specifically:
 
+0. `motion.check --frames='<the same frames>' --sheet=true` (the render's
+   `qa.findings` already hold the first pass): every finding names its
+   `frameId` and time range. Fix the frame, check again, re-render. The window
+   peeking in from the bottom edge or a background word running off the side is
+   design: give it `data-bleed`.
 1. Per scene: screenshots at every reveal and one mid-move (motion blur should
    be visible only while moving).
 2. Whole film: extract frames every 1 s and tile them; if you are matching a

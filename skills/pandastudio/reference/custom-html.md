@@ -202,6 +202,14 @@ pandastudio motion.screenshot --htmlPath=/tmp/scene.html --atMs=1500 --json
 # that can't fit on disk fails up front with a plain "not enough disk space" error.
 JOB=$(pandastudio motion.render-html --htmlPath=/tmp/scene.html --json | jq -r '.data.jobId')
 pandastudio job.wait --id="$JOB" --json
+# The result's qa.findings (an automatic motion.check on a 0.2 s grid) list text
+# cut by the frame edge, text over text or over a card's edge, text clipped by its
+# own box, empty stretches and long still holds, each with a time range, boxes and
+# a fix. Fix the high/medium ones, then check again without rendering:
+CHK=$(pandastudio motion.check --htmlPath=/tmp/scene.html --sheet=true --json | jq -r '.data.jobId')
+pandastudio job.wait --id="$CHK" --json   # findings[], summary, sheetPath (red boxes)
+# Meant to bleed off the edge / overlap? data-bleed, data-layout-allow-overflow,
+# data-layout-allow-overlap on the element. --still=true: no static-hold findings.
 
 # Transparent overlay (lower third / watermark / name plate): author with
 # `background: transparent`, add --transparent → WebM + VP9 alpha.

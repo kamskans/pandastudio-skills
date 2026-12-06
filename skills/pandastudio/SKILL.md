@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.415.0 -->
+<!-- version: 3.416.0 -->
 
 # PandaStudio
 
@@ -323,7 +323,7 @@ you pass both they must name the same project. A not-found error says why
 at face value and run `project.list` rather than retrying other spellings.
 
 **Omitting `id` and `path`:** read-only verbs that look at one project
-(`project.read`, `project.show`, `project.edit-summary`, `transcript.get`, `transcript.search`,
+(`project.read`, `project.show`, `project.edit-summary`, `project.edit-tips`, `transcript.get`, `transcript.search`,
 `transcript.find-issues`, `audio.probe`, `project.render-frame`,
 `project.render-sheet`, `project.detect-face`, `project.inspect-footage`,
 `project.speech-map`, `project.list-broll`, `project.check-broll`,
@@ -612,6 +612,39 @@ means its screen already ended (window closed, recorder crashed), so
 `recording.stop --createProject=false` saves it and loses nothing; `capturing:
 true` may be another chat's or the user's take, so ask before stopping it.
 Full detail: [`reference/recording.md`](reference/recording.md).
+
+## Keystroke overlay: shortcuts on screen (`project.keystrokes`, 2.1.94+)
+
+For coding tutorials, app walkthroughs and "here's the shortcut" moments:
+the shortcuts pressed during a screen recording show on the video as
+keycaps (⌘ K, Ctrl Shift P, ⏎), the same in preview and export.
+
+- Capture is per take and OFF by default: the recorder's keyboard button
+  ("Show keystrokes", Settings > Recording), or `recording.start
+  --keystrokes=true`. Only chords (a modifier other than Shift) and special
+  keys (Enter, Esc, Tab, arrows, Delete, F-keys) are stored. Plain typing is
+  stored only with "Include typing" (`--keystrokeTyping=true`): never turn it
+  on unless the user asked, it records what they type. macOS sends no keys
+  while a password field (secure input) has focus; Windows has no such
+  guard, so warn before typing capture there. Keys are physical US-layout
+  positions (a German Z shows as Y).
+- The editor turns a clip's recorded keys into `keystroke` motion elements
+  the first time it opens the project (chords within 600 ms merge, a typing
+  burst is one running line). They are anchored to source time, so cuts
+  move them. `project.keystrokes` lists settings, elements (`keys` as shown)
+  and per clip how many presses were recorded.
+- `project.set-keystrokes` changes every keystroke element at once:
+  `enabled` (on / off), `look` (dark default \| light \| glass \| accent),
+  `position` (bottom default \| top \| bottom-left \| bottom-right \|
+  top-left \| top-right), `size` (s \| m \| l); per element `hide` / `show`
+  / `remove` (ids or `"all"`). `import=true` imports clips not yet imported
+  (`force=true` re-imports, replacing the earlier imported ones; edited ones
+  stay). Captions and keystrokes both default to the bottom: move one
+  (`position=top`) when a project has both.
+- One shortcut by hand (any video): `project.add-motion-element
+  --type=keystroke --content='{"text":"Cmd+Shift+P, Enter"}' --atMs=…`
+  (comma-separated chords, `"quoted"` typing; `platform: "windows"` for
+  Ctrl / Win labels).
 
 ## Product demos with nobody at the mouse (`recording.browser-demo`, 2.1.78+)
 
@@ -2052,8 +2085,22 @@ and the rhythm caps. Plan them on the transcript beat map after cleanup. HOW (ar
 keyframe fields, examples): [`reference/native-motion.md`](reference/native-motion.md)
 and the doc named in the row.
 
+**On-screen things: read their position, never guess it.** For a box, blur,
+spotlight, callout or zoom on something named on screen ("box the Export
+button", "blur the email", "zoom into what he clicks"), call
+`project.screen-text --atMs=<the moment>` (or `--query="Export"` to find it,
+`--fromMs --toMs` for a span) FIRST and use its numbers exactly: `paddedRect`
+(the text's rect padded ~0.8% each side) as `project.add-spotlight` x / y /
+width / height (spotlight or blur), `center` or a click's `point` as
+`project.add-zoom --focusX --focusY`, `annotationBox` / a click's
+`annotationPoint` for `project.add-annotation` (canvas %). For "what he
+clicks", use the click's `point` (and `nearestText` for what was clicked).
+Never estimate a position from a frame image. Time a box or zoom ~150 ms before
+the word that names the thing (callouts 200-400 ms, as below).
+
 | The moment | Reach for | Not |
 |---|---|---|
+| Box, blur, spotlight or zoom on a named on-screen thing (a button, a menu item, an email, a field) or on what the user clicks | `project.screen-text --atMs \| --query` then the exact `paddedRect` / `center` / click `point` / `annotationBox` it returns, ~150 ms before the word that names it | coordinates guessed from a frame image |
 | Chapter title or the video's key claim, speaker full frame on camera | `project.add-title-behind --text="FOCUS" --atMs [--style=3d\|bold\|serif --durationMs=2000–4000]` then `job.wait --id=<jobId>`: ONE call renders 1–3 huge words, sets them at head height from face detection and places them behind the presenter (the head passes in front); the result has `regionId` and the `face` box used. Then `project.render-frame --atMs=<midpoint>`. No face in that span fails with a clear message: pick a moment with the presenter full frame, don't force it. Annotations cannot go behind the presenter; if the verb fails, skip the move rather than substituting an annotation. | a card that hides the face; an annotation as the title |
 | The HOOK (or one punchline) of a talking-head video, speaker full frame in a locked medium shot, 16:9 or 9:16 (vertical Shorts too; built from the crop the Short shows) | `project.add-3d-captions --id --startMs --endMs [--style=bold\|editorial --heroWords --accent]` then `job.wait`: ONE call renders 5-20 s of 3D camera captions (camera whips in and trucks between caption groups at different depths, a hero word behind the head, an optional ring of words turning in front of the speaker, a staircase finale) from the clip's own footage, matte and word timings, and places it over the range (the editor's captions hide there). Do it AFTER the cuts. Look at every `beats[].still` in the result. At most one per Short, one per 2-3 min of long-form. Refuses a moving camera or an extreme close-up: pick another moment, don't force it. Detail: [`reference/3d-captions.md`](reference/3d-captions.md). | plain subtitles; a handheld or moving shot; stacking zooms or graphics inside its range |
 | Dull stretch: setup, install, B-roll, a demo with no speech you need | `project.add-speed --speed=2–4 --rampIn --rampOut` (eases 1x → fast → 1x) or `project.add-speed-ramp` for a timelapse build | a hard cut that loses context; speeding up talk |
@@ -2114,6 +2161,39 @@ Restraint and variety (defaults; the user's style or recipe wins):
   title but it still reads; captions clear of the lower third; the key is
   clean; text inside the frame. Ramps and freezes change the output length: re-read
   `editedDurationMs` before placing later edited-time regions.
+
+### On-screen text and clicks (`project.screen-text`)
+
+Screen recordings: the text on screen with exact positions, plus the recorded
+clicks, for a moment or a span. Read-only; with no id it reads the project
+open in the editor.
+
+```
+project.screen-text --atMs=12400 [--spanMs=1500]       # the moment (edited ms) +/- 1.5 s
+project.screen-text --fromMs=10000 --toMs=20000        # a span
+project.screen-text --query="Export" [--atMs | --fromMs --toMs]  # find text; no range = the whole edit
+                    [--clipId] [--limit=40]
+```
+
+- Read on the device (Apple Vision on macOS, Windows OCR on Windows) just
+  before every recorded click, every 2 s and at `atMs`, and cached per
+  recording: a moment already read answers at once; otherwise the call
+  returns `{ jobId }` and `job.wait` gives the result.
+- `items[]`: `text` (for a query: the matched words, `line` = the whole line,
+  `score`), `rect` / `paddedRect` / `center` in VIDEO space (0-1 of the video
+  as shown, crop applied: what `add-spotlight` x / y / width / height and
+  `add-zoom` focusX / focusY take; they follow the video through zooms),
+  `annotationBox` (the padded rect in canvas %, for `add-annotation`, as drawn at `atMs` with
+  that moment's zoom), `atMs`, `firstSeenMs` / `lastSeenMs` (edited ms, the
+  sampled frames it was on screen in), `sourceRect` (0-1 of the recording).
+  Without a query, items are ordered by nearness to the clicks in the range.
+- `clicks[]`: `atMs` (edited), `point` (video space), `annotationPoint`
+  (canvas %), `sourcePoint`, `nearestText` (the text under the click).
+- `hiddenByCrop` counts text the crop cuts off; `notes[]` say when there is no
+  cursor telemetry (imported videos: no clicks) or the crop couldn't be read
+  (then `rect` is 0-1 of the full recording and `annotationBox` is missing).
+- No match for a query: try one distinctive word, a wider span, or look at the
+  frame with `project.render-frame`.
 
 ### MUST ASK (only when context is missing)
 
@@ -2250,6 +2330,19 @@ title / description / timestamps, whether to enable captions when they said
 "add captions", lower-third design / colour. Just decide.
 
 ### Preview, then export. Never export, then preview.
+
+Before the preview, a quick health check: `project.edit-tips --id=<uuid>`
+(app 2.1.94 and later; instant, no AI). It lists what's still worth fixing, the
+same tips the editor's character points out while the user edits: `slow-start`
+(nobody speaks in the first seconds), `dead-air` (long pauses left after the
+cuts), `clicks-without-zoom` (screen recordings), `fillers`, `duplicate-takes`
+and `long-static` (45 s or more with no cut, zoom, graphic or speaker change).
+Each tip has `ranges` (edited ms, plus source ms / `wordIds`) and
+`fix.calls: [{ verb, args }]`: run those calls with the project id to fix it
+(`duplicate-takes`: read the words first and keep the LAST take). A tip with
+`dismissed: true` is a kind the user turned off for this project ("Don't
+suggest this"): leave it unless it really matters. An empty `tips` list means
+nothing obvious is left; don't chase `long-static` on a deliberate one-shot.
 
 After a meaningful pass: `preview.show --id=<uuid>` → tell the user what you did
 (`project.edit-summary --id` gives the lengths, counts and plain `highlights[]`
@@ -2703,7 +2796,8 @@ overlay with `motion.render-html`. A first-class capability, not a fallback:
 on explainer and educational edits, expect most of the "how/why" beats to be
 authored. Keep it in the video's system (brand palette, the same type and the
 house motion grammar) so authored and template graphics read as one edit, and
-verify it with `motion.screenshot` before rendering (check frames from
+verify it with `motion.screenshot` before rendering and fix the render's
+`qa.findings` (`motion.check`) after it (check frames from
 `motion.screenshot` and `motion.verify-frames` clear themselves after two
 weeks; pass `keep: true` to a screenshot meant to be placed or handed over).
 Detail and patterns:
@@ -2769,12 +2863,34 @@ older builds reject them, so seed your own PRNG there. Motion still belongs on t
 over footage too, on a transparent render). Read
 [`reference/motion-philosophy.md`](reference/motion-philosophy.md) +
 [`reference/motion-recipes.md`](reference/motion-recipes.md) first; render
-verbs (`motion.render-html`, `motion.screenshot` pre-flight, `motion.concat`,
-`motion.verify-frames`, transparent overlays, glass) in
+verbs (`motion.render-html`, `motion.screenshot` pre-flight, `motion.check`,
+`motion.concat`, `motion.verify-frames`, transparent overlays, glass) in
 [`reference/custom-html.md`](reference/custom-html.md). The root
 `data-duration` IS the render length: `durationMs` is optional (a different value
 comes back as a warning), renders run up to 10 minutes, and `motion.screenshot`
 accepts any `atMs` inside the composition (clamped to its end).
+
+> **Required: the motion check (PandaStudio 2.1.94+).** Every `motion.render-html`
+> and `motion.render-film` job result carries `qa: { findings, summary }`: the
+> render's own engine seeked every 0.2 s (frame by frame where things move fast)
+> and every visible element measured. Read it before placing the graphic. Each
+> finding is `{ kind, severity, startMs, endMs, atMs, message, fix, boxes, text?,
+> frameId? }`; kinds: `crop` (text cut by the frame edge, or a card more than half
+> off-screen, while it holds), `collide` (text over text, or straddling the edge of
+> a card/picture it does not sit on), `clipped` (text partly hidden by its own
+> container's overflow / clip-path / mask while it holds), `empty` (almost nothing
+> on screen for 0.75 s+), `static-hold` (nothing moves for over 5 s; low). Fix
+> every `high` and `medium` finding (its `fix` says how), then run
+> `motion.check` with the same source (`--html`/`--htmlPath`, `--frames` for a
+> film, `--templateId --slots`) until none is left, and re-render. Add
+> `--sheet=true` for a contact sheet of the worst moments with red boxes on what
+> was flagged: read `sheetPath`. Entrances, wipes and slide-offs never count, only
+> resting states. Something MEANT to run off the edge or overlap gets
+> `data-bleed` (or `data-layout-allow-overflow` / `data-layout-allow-overlap`);
+> never move real content off-screen to dodge the check. `qa` never fails a
+> render (a check that errors or runs out of time becomes a warning); `qa: false`
+> skips it. ASYNC: `motion.check` returns `{ jobId }`; `job.wait` gives the
+> findings.
 
 > **🛑 Pass the HTML INLINE — never write a file first.** `motion.render-html`
 > takes the whole composition as an inline `html` string. The in-app agent has
@@ -3986,7 +4102,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   preview; "Review items" below, commands.md)
 - **caption** — toggle, set-template, set-style, set-punctuation, move (captions-metadata.md)
 - **audio** — enhance (aliases: clean, reset-clean), probe, normalize (audio-color-music.md)
-- **motion** — list, generate, render-html, screenshot, concat, verify-frames,
+- **motion** — list, generate, render-html, screenshot, check, concat, verify-frames,
   themes, list-storyboards, generate-storyboard, catalog [catalog-search],
   catalog-item, craft, render-film (motion-templates.md, custom-html.md,
   launch-video.md)

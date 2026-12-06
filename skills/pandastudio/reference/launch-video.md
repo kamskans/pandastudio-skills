@@ -295,5 +295,7 @@ tools (SKILL.md "Which tool for which moment"):
 
 The craft docs were written for HyperFrames' own CLI. Where they say `npx hyperframes`, frame
 workers, `STORYBOARD.md` or `index.html`, use the PandaStudio steps above: `motion.catalog` for
-catalog search, one frame document per beat, `motion.render-film` for assembly, `motion.screenshot`
-and `motion.verify-frames` for checks, the project timeline for audio.
+catalog search, one frame document per beat, `motion.render-film` for assembly, `motion.screenshot`,
+`motion.check` (required: the film's `qa.findings`, then `motion.check --frames` after each fix
+until no high or medium finding is left) and `motion.verify-frames` for checks, the project
+timeline for audio.

@@ -197,3 +197,14 @@ The agent's own offscreen browser, recorded: see the SKILL.md section
   a screen.
 - Refused: http(s) only; URLs with credentials; typing into password,
   one-time-code and payment card fields.
+
+## Keystrokes (2.1.94+)
+
+`recording.start --keystrokes=true` records the shortcuts pressed (chords and
+special keys) into the take's cursor telemetry (`<video>.cursor.json`,
+version 3: `keys: [{ t, key, modifiers }]`, `keysPlatform`). Default: the
+user's "Show keystrokes" setting (off). `--keystrokeTyping=true` also keeps
+plain typing; only when the user asked. The editor shows them as keystroke
+elements (`project.keystrokes`, `project.set-keystrokes`). Needs the same
+Accessibility / Input Monitoring access as click capture; without it the take
+records normally with no keys.
