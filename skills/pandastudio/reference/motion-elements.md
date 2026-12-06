@@ -335,7 +335,12 @@ altogether (the text alone, with its shadow).
 Paper strip layout: headlines of 7 words or fewer stay on two strips with
 balanced breaks (never a lone word on the last strip); longer ones use three.
 
-`size`: xs | s | m | l | xl. `outline: true` gives slam / behind an outline
+`size`: xs | s | m | l | xl (0.6 to 1.55). Text elements size their type by
+it; cards, charts, tables, devices, diagrams, social cards, pictures and the
+other graphics are scaled whole about their centre (growing only while they
+stay on the frame); a cursor sizes its pointer. It does nothing for field,
+mark, reelWall, ribbon and splitScreen (the editor hides it there) or vfx (its
+own content.size). `outline: true` gives slam / behind an outline
 look. `font`: any bundled face (Inter, Poppins, JetBrains Mono, Playfair
 Display, Bebas Neue, Anton, Great Vibes, Archivo, Archivo Expanded, DM Sans,
 Monocraft, Instrument Serif, EB Garamond, PT Serif, Caveat Brush) or a font the

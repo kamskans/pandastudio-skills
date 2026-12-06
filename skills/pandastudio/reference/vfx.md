@@ -56,7 +56,11 @@ Recipes:
   `vfx.add --preset=step-sequence --text="Plan your first hook" --atMs=4000`
 - Her photos orbiting her: `vfx.add --preset=carousel --images='["/abs/1.jpg","/abs/2.jpg","/abs/3.jpg"]'`
 - A comment as proof beside him: `vfx.add --preset=comment-card --text="This saved my channel"`
-- A different size: `--box='{"w":2,"h":0.6}'` (body heights).
+- A different size: `--box='{"w":2,"h":0.6}'` (body heights), or scale the
+  whole graphic with the element's Size: `project.update-motion-element
+  --elementId=el-3 --style='{"size":"s"}'` (xs 0.6, s 0.75, m 1, l 1.25, xl 1.55;
+  bigger only where the frame has room: a preset box always keeps 6% of the
+  frame's width clear at each side, so on 9:16 the default already fills it).
 
 ## Effects
 

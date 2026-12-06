@@ -33,8 +33,18 @@ Notes:
   first `recording.start` returns a clear "grant Screen Recording and retry"
   error instead of hanging — surface that to the user; you cannot grant it for
   them.
-- **One at a time.** `recording.start` fails if a recording is already active —
-  call `recording.stop` first.
+- **One at a time.** `recording.start` fails (`details.code:
+  "recording_in_progress"`) if a recording is already active; the error and
+  `details.activeRecording` say its source, when it started and whether its
+  screen is still being captured. `recording.unfinished` shows the same as
+  `inProgress`. `capturing: false` (the recorded window was closed, the
+  recorder crashed, the disk filled): nothing is being recorded, so
+  `recording.stop --createProject=false` saves what it captured and loses
+  nothing, then start again. `capturing: true`: it may be another chat's or
+  the user's take, so ask before stopping it.
+- **Recorded window closed (Windows):** the screen video ends there; the
+  recording stays open until `recording.stop`, and its result `health` carries
+  `capture-source-closed`.
 - **No mic on this path.** Only screen (and optional `--systemAudio=true`).
   Record clean, then add narration with `media.generate-narration`.
 - **Low disk:** if `recording.start` returns `lowDisk: true` (under 30 GB free
@@ -54,14 +64,16 @@ Notes:
 - `recording.stop` results can also carry a `health` array: `low-disk` (under
   2 GB free during the take), `disk-critical` (under 0.5 GB: the capture
   stopped and saved itself early, so the recording is shorter than you drove
-  it), `capture-stopped-by-system`. Tell the user.
+  it), `capture-stopped-by-system`, `capture-source-closed` (Windows: the
+  recorded window was closed, so the screen ends there). Tell the user.
 - **Crash-safe.** Recordings are written so a crash, force-quit or power loss
   keeps what was captured (everything up to the last ~2 s on macOS, ~30 s on
   Windows). Find them and rebuild them into a normal recording + project:
 
   ```bash
   pandastudio recording.unfinished --json
-  #   → { recordings:[{ recordingId, bytes, hasScreen, hasWebcam, hasMic, screenBackend, via, health }] }
+  #   → { recordings:[{ recordingId, bytes, hasScreen, hasWebcam, hasMic, screenBackend, via, health }],
+  #       inProgress: { recordingId, source, startedAt, elapsedMs, capturing, captureEnded? } | null }
   pandastudio recording.recover --recordingId=1791125062160 --json
   #   → { screenPath, webcamPath?, durationMs, projectId, projectPath, warnings? }
   ```

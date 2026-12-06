@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.413.0 -->
+<!-- version: 3.415.0 -->
 
 # PandaStudio
 
@@ -440,8 +440,12 @@ restarts the engine from the last saved chunk by itself, and `job.cancel`,
 a crash or an app restart keeps the progress, so running the same
 transcription again resumes where it stopped (the job message says
 "resumed at"); `job.get` progress is the audio actually decoded, with the time
-left in `progress.message` and `progress.data.etaMs`. A run that keeps stalling
-on one part fails with an error naming the time; retry resumes there.
+left in `progress.message` and `progress.data.etaMs`. `progress.data.slowPart`
+(`{ index, elapsedMs, expectedMs, restartInMs }`) means one part is running
+long (music, noise): keep waiting, don't cancel; if it hasn't finished in
+`restartInMs` the engine stops it and decodes it again in one pass by itself.
+A run that keeps stalling on one part fails with an error naming the time;
+retry resumes there.
 Remove a head/tail trim first to transcribe what it hides.
 
 ### Importing a transcript file (transcript.import)
@@ -602,7 +606,11 @@ A take interrupted by a crash, force-quit or power loss is kept:
 `recording.unfinished` lists them, `recording.recover --recordingId=…` rebuilds
 one into a project (tell the user any `warnings`; a Windows screen part the
 recorder never finished is rebuilt from its frames, with approximate timing in
-that stretch).
+that stretch). Its `inProgress` is the agent recording still open (also in a
+refused `recording.start`'s `details.activeRecording`): `capturing: false`
+means its screen already ended (window closed, recorder crashed), so
+`recording.stop --createProject=false` saves it and loses nothing; `capturing:
+true` may be another chat's or the user's take, so ask before stopping it.
 Full detail: [`reference/recording.md`](reference/recording.md).
 
 ## Product demos with nobody at the mouse (`recording.browser-demo`, 2.1.78+)
@@ -1049,6 +1057,16 @@ recording. Order:
    that never reached their episode: `podcast.found-recordings`, then (after
    the user agrees: they're matched by time) `podcast.add-found-recordings
    --path --key`, then check the sync.
+7. A guest whose own recording never reached the host (the start never got
+   to their browser, the upload died): the take still saves, says who is
+   missing, and the edit shows them from the studio's safety copy (what the
+   host's computer received of them, lower quality) when there is one.
+   `podcast.missing-tracks --path` lists them (kind `missing` / `safety`,
+   with `takeId` + `personId`). Their file is usually still in their
+   browser: they reopen their invite link while the studio is open (it
+   lands by itself), or download it and send it; then
+   `podcast.add-track-file --takeId --personId --file` puts it in their
+   place (replacing the safety copy in the same tile, edits kept).
 
 ### In the call: mute, camera, devices, screen share
 
@@ -1440,6 +1458,8 @@ aspect and frames the speaker itself):
    (MCP 1.325.0+): only the scenes you change, by id, validated and compiled
    like `style.write-plan`; never rebuild the plan JSON in a shell. Its
    picture paths may stay as the plan stores them (`@project/media/…`).
+   Pass scenes as a list (not a string of one); word indexes, beat `at` and
+   number params that arrive as text are read as the numbers they spell.
    `style.guide` (1.325.0+) fits one tool result: words come as lines,
    `[firstIndex, startSec, endSec, "word word ...", speaker?]` per sentence
    (the line's words are numbered firstIndex, firstIndex + 1, ... in order:
@@ -1457,7 +1477,14 @@ aspect and frames the speaker itself):
    says how (outline `ai` / `fallback`, concurrency, joins fixed).
    `--parts=whole` forces one answer, `--parts=4` four parts; leave it on
    auto unless the user asks. A revise of a long plan re-plans only the
-   parts with notes.
+   parts with notes. A part the AI sends no plan for (no answer text, not
+   JSON, cut off) is asked once more with a corrected prompt; if it still has
+   none, the scenes it finished are kept and the rest of that part gets the
+   pack's plain speaker scenes (a revise keeps its current scenes there).
+   They are in the result's `parts.filled` and `warnings`: tell the user and
+   restyle them with `style.plan --revise=true` and a note on those scenes.
+   `ai_no_plan` = no part got a plan at all: suggest another model in the
+   AI chat.
 6. Review is the editor: the Style panel lists every scene with its options
    (pick, lock, note), and each pick recompiles the timeline at once.
    `style.review` returns `inEditor: true` and the picks: tell the user in two
@@ -1970,7 +1997,10 @@ Word and filler cuts land on the quietest point between the cut words and their 
 11. **Final check before `preview.show`:** `project.render-sheet --count=24`
     over the whole edit (default range) and look at it: every text element
     sits inside the frame (nothing clipped at an edge), nothing covers the
-    face, the planned moves are there. Fix, then re-check.
+    face, the planned moves are there. The sheet puts a frame in every shot
+    (clip boundaries, cuts, scene changes such as a window switch in a screen
+    capture); when it returns `unsampledChanges`, sheet those stretches too.
+    Fix, then re-check.
 12. **Generate** title / description / timestamps (`llm.generate-title`,
     `llm.generate-description`, `llm.generate-timestamps`; they name known
     speakers on their own, and `--instruction` passes on what the user wants
@@ -2404,7 +2434,8 @@ give you.
   the clip under that moment and inserts between the halves (on a boundary,
   no split). Replace a flubbed stretch with a new take = `add-clip
   --atMs=<start> --replaceToMs=<end>` (cuts the range, restorable, and puts the
-  clip there). Then `transcript.transcribe` the new clip.
+  clip there; nothing before it moves, what follows moves by the change in
+  length, so a same-length swap moves no audio or graphic). Then `transcript.transcribe` the new clip.
   `project.delete` is permanent and confirmed (keeps the source recording
   unless `--deleteRecording=true`). Detail: visual-edits.md.
 - **Motion graphics:** `--fromJob=<jobId>`, NOT `--file`, for render outputs
@@ -3486,7 +3517,9 @@ HTML instead): [`reference/motion-elements.md`](reference/motion-elements.md).
 ## Visual edits — zooms, trims, speed, crop, layouts
 
 Zooms (incl. follow-cursor), cuts (`project.add-trim`), speed regions, crop
-(`set-crop`), move/scale the video (`set-screen-transform`, `set-backdrop`),
+(`set-crop`; on a clip that follows the speaker, the cursor or a person for the
+project's shape the crop replaces that framing and the result lists
+`framingRemoved`), move/scale the video (`set-screen-transform`, `set-backdrop`),
 style (`set-style`, `set-wallpaper`), annotations, aspect ratio, face centring
 (`set-focal-point`, `center-camera-on-face`), camera tile
 (`set-webcam-layout`, `set-webcam-style`, `set-clip-webcam`), per-clip
@@ -3521,7 +3554,10 @@ ms, one undo step:
   cuts; inserted pauses inside it are shortened or removed instead of cutting
   footage). Later content, captions and anchored graphics move back with their
   words, focus regions with what they cover. Free-anchored regions ripple in
-  edited time.
+  edited time. A voice track (narration, voiceover) crossing the range loses
+  the same stretch: it splits at the join (a new `audio-N` id for the part
+  after), only the words heard in the range go and every later word moves
+  back in sync. Music beds play straight across the join.
 - `lane` `media[:i]`, `audio[:i]`, `effects[:i]`: zero-based sub-lane, packed
   exactly like the timeline row (pinned items in their rows, the rest stacked by
   start time; `project.read` → `timelineLanes` lists the ids per row). The range must be EMPTY in that lane; every later item in the lane
@@ -3894,7 +3930,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   set-project-defaults (projects-and-transcription.md)
 - **podcast**, live host — open-host, status, start-recording, stop-recording,
   start-screen-share, stop-screen-share, set-camera-zoom, set-camera-flip, open-in-editor, found-recordings,
-  add-found-recordings (commands.md)
+  add-found-recordings, missing-tracks, add-track-file (commands.md)
 - **podcast**, live streaming — live-destinations, add-destination,
   remove-destination, check-upload, go-live, stop-live, live-status, set-scene,
   set-stage, show-overlay, hide-overlay, live-comments, play-media, stop-media,

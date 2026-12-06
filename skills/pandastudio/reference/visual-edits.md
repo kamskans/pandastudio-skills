@@ -419,7 +419,10 @@ pandastudio project.set-export-settings --id=$ID --frameRate=60
 - **Replace a stretch with a new take = `--atMs=<start> --replaceToMs=<end>`**
   (edited ms, e.g. a flubbed sentence's `editedStartMs` / `editedEndMs` from
   `transcript.get`): the range is cut with an ordinary trim (restorable) and
-  the clip goes where it was, in one write. Returns `cut { trimId, startMs,
+  the clip goes where it was, in one write. Nothing before the range moves,
+  everything after it moves by the change in length (nothing for a same-length
+  swap), and graphics, zooms, audio and caption lines on the replaced stretch
+  keep their place on the new clip. Returns `cut { trimId, startMs,
   endMs }` (source ms). The new clip has no transcript: `transcript.transcribe`
   it before editing by words or captioning. The editor's equivalent is
   right-click the words in the transcript → Replace with clip.
@@ -498,8 +501,9 @@ is EDITED time (no anchor arg).
 
 `project.add-background-effect --mode=blur|remove|image [--atMs --durationMs |
 --startMs --endMs] [--strength=<px>] [--backgroundImage=<studioId|path>
---backgroundFit=cover|contain] [--outline --outlineWidth --outlineColor
---outlineShadow] [--matteContract --matteFeather] [--anchorSourceMs]` — AI
+--backgroundFit=cover|contain --plateBlur=<px>] [--outline --outlineWidth
+--outlineColor --outlineShadow] [--matteContract --matteFeather]
+[--anchorSourceMs]` — AI
 PERSON SEGMENTATION on the camera video for the region's span, a timeline
 region like a zoom (draggable, trimmable, source-anchored, rebases on
 trims/speeds). CAMERA / TALKING-HEAD footage only. Bundled on-device model (no
@@ -518,8 +522,10 @@ network); preview and export match. Duration defaults to 5000ms.
   `tech-rgb` (cool RGB rim), `neutral-grey`, `podcast-warm` (warm tungsten),
   `daylight-airy`, `gradient-gel` (magenta/teal), `cinematic-dark` (dramatic
   side) — or an absolute/`file://`/`data:` image. `--backgroundFit=cover`
-  (default) or `contain`. Pick a plate lit like the footage. No outline by
-  default.
+  (default) or `contain`. `--plateBlur=<px>` softens the plate (blur sigma
+  at 1080p, 0..60, default 0 = sharp): a soft backdrop reads as depth of field
+  and hides a low-resolution picture (PandaStudio 2.1.94 and later). Pick a
+  plate lit like the footage. No outline by default.
 - **Matte tuning:** `--matteContract=<px>` > 0 pulls the person edge INWARD
   (kills a background fringe), < 0 pushes it out (−60..60); `--matteFeather`
   softens it (0..60). Apply to blur AND remove.
@@ -533,7 +539,7 @@ network); preview and export match. Duration defaults to 5000ms.
   {enabled,width,color,shadow}`); retime/restyle with
   `update-region --regionType=background-effect [--startMs --endMs --mode
   --strength --backgroundImage --backgroundFit --outline --outlineWidth
-  --outlineColor --outlineShadow --matteContract --matteFeather]`, delete with
+  --outlineColor --outlineShadow --matteContract --matteFeather --plateBlur]`, delete with
   `remove-region --regionType=background-effect`. Batchable in
   `apply-edit-plan` as `{op:'add-background-effect',atMs,durationMs,mode,...}`.
   2.0: `amount` keyframes fade it in/out (`set-keyframes
