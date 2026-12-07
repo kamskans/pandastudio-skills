@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.416.0 -->
+<!-- version: 3.417.0 -->
 
 # PandaStudio
 
@@ -3437,6 +3437,27 @@ natural, never above 0.7 unasked); `--look=none` keeps only touch up,
 set-clip-color first. Looks: `asset.list-camera-filters`; project.read shows
 `clipStates[].cameraFilter` (podcast clips: `.participants` by speaker). Needs PandaStudio 2.1.67+. Detail + sound design + loudness:
 [`reference/audio-color-music.md`](reference/audio-color-music.md).
+
+**Lighting the person** ("my lighting is bad", "make it moody", "add a rim
+light", "teal and orange", "make it night", "light me like the background"):
+virtual lighting, live in the preview, nothing to download. "Fix my
+lighting" = `project.relight-auto --id=$ID` (reads each shot: key on the side
+the real light comes from, room at about a third of the face, colour cast
+taken out; returns the reasons, tell the user them). A named mood =
+`project.set-relight --id=$ID --look=classic|soft-window|moody-rembrandt|rim-teal-orange|night-practical|neon-creator|butterfly-beauty|split-drama`
+(`asset.list-relight-looks`), then tune: `--amount=0..1`,
+`--keySide=left|right`, `--lights='[{"id":"rim","role":"rim","az":150,"color":"#00c8ff","intensity":1.2}]'`
+(merged by id; az -90 frame left, 90 right, 180 behind), `--background='{"level":0.4,"wash":{"color":"#ff6a00","amount":0.5}}'`,
+`--keys='[{"ms":0,"amount":0},{"ms":8000,"amount":1}]'` (day to night,
+clip source ms), `--reset=true` removes it. With a studio background
+(`project.set-speaker-background --mode=image`), `project.relight-match-background
+--id=$ID` lights the person like the plate. `project.analyse-lighting` reads a
+shot without changing it. Lamps that should light the room by its real
+shape (a desk lamp on the desk): `--depth=room` (opt in, downloads a 27 MB
+model once; `media.bake-depth --id=$ID` bakes it ahead as a job, then check).
+Always check one frame with project.render-frame.
+Podcast clips, stills and screen recordings without a camera can't be lit.
+Needs PandaStudio 2.1.94+. Detail: [`reference/audio-color-music.md`](reference/audio-color-music.md).
 
 **Cutting to the beat** (music-driven Shorts, B-roll / photo montages, a
 launch film cut to a track): `audio.detect-beats --id=$ID [--regionId=audio-N]

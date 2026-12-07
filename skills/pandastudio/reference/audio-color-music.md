@@ -981,3 +981,83 @@ pandastudio project.set-audio-buses --id=$ID --reset=true --json
 
 Stored as `audioOverlays[].audioCarve`, `audioOverlays[].audioFx`,
 `mainTrack.clips[].audioFx` and `editor.audioBuses`.
+
+## Virtual lighting (relight)
+
+Relight the person after filming: add key, fill, rim, hair and coloured
+practical lights, dim or colour the room, put a wash or a pool of light on the
+wall, fade day to night. Built from the person matte and a face mesh (both
+local, no download), drawn on the GPU in the preview and the export alike.
+PandaStudio 2.1.94 and later.
+
+```bash
+# "Fix my lighting": read each shot and apply what fixes it
+pandastudio project.relight-auto --id=$ID --json
+# → { changed: [{ clipId, layer, relight }], reasons: [{ clipId, layer, reasons: [...] }] }
+
+# Read only: what's wrong and what would fix it
+pandastudio project.analyse-lighting --id=$ID --json
+# → shots: [{ clipId, layer, report: { face, background, separation, keySide, contrast, roomKelvin, issues }, suggestion }]
+
+# A look, then tune it
+pandastudio project.set-relight --id=$ID --look=rim-teal-orange --keySide=right --json
+pandastudio project.set-relight --id=$ID --amount=0.7 --lights='[{"id":"rim","intensity":1.5}]' --json
+
+# A practical lamp in the room (frame place: x,y of the picture, lift in head heights)
+pandastudio project.set-relight --id=$ID --lights='[{"id":"lamp","role":"practical","place":"frame","x":0.82,"y":0.55,"lift":1,"kelvin":2400,"intensity":1.2,"flicker":0.2}]' --json
+
+# Day to night over the first 8 s of the clip (source ms)
+pandastudio project.set-relight --id=$ID --look=night-practical --keys='[{"ms":0,"amount":0},{"ms":8000,"amount":1}]' --json
+
+# Match a studio background (default: the project's speaker background image)
+pandastudio project.relight-match-background --id=$ID --image=cinematic-dark --json
+
+# Room depth (opt in): lamps follow the room's shape (a lamp on the desk lights
+# the desk, the wall falls off with distance). Downloads a 27 MB model once.
+pandastudio project.set-relight --id=$ID --depth=room --lights='[{"id":"lamp","role":"practical","place":"surface","x":0.8,"y":0.62,"lift":0.6,"kelvin":2400}]' --json
+pandastudio media.bake-depth --id=$ID --json        # job: wait for it before checking a frame
+pandastudio job.wait --jobId=$JOB --json
+
+# Remove it
+pandastudio project.set-relight --id=$ID --reset=true --json
+```
+
+- Room depth (`depth` room, off by default): a small depth model (Depth
+  Anything V2 Small, about 27 MB, downloaded the first time) reads the room
+  once per source file (a few seconds, cached) so the background takes light
+  by its real shape and `place: surface` lights sit on what the picture shows
+  at `x`, `y` (`lift` head heights above it). `media.bake-depth` (job) bakes
+  it ahead and reports failures (`failed[]`: offline, disk full); preview and
+  export also bake on their own, and fall back to a flat wall (with an export
+  warning) when they can't. `depth` wall = the flat wall, nothing to download.
+
+Looks (`asset.list-relight-looks`): classic (key, fill, hair light),
+soft-window (big soft daylight), moody-rembrandt (one low-fill key, dark
+room), rim-teal-orange (warm key, teal rim and wall), night-practical (a
+warm lamp at night, blue room), neon-creator (magenta and cyan rims, coloured
+wall), butterfly-beauty (high frontal key), split-drama (half the face lit).
+
+- Where it goes (target auto): the camera of a screen + camera clip, the main
+  video of camera footage. Podcast clips, images and screen recordings
+  without a camera fail with a clear error; `--target=screen` forces it.
+- Merging: a new look replaces everything; other fields merge, lights by id
+  (`remove: true` on a light, or `--removeLights='["rim"]'`). Editing lights
+  makes the look "custom".
+- Lights: `place` person (around the head: `az` -90 frame left .. 90 frame
+  right, 180 behind; `el` above the eyes; `dist` head heights) or frame (a
+  spot in the picture: `x`, `y` 0..1, `lift` head heights off the wall).
+  `kelvin` or a gel `color`; `intensity` 0..4; `size` 0..2 (soft); `spread`
+  beam degrees; `shadows`, `gloss`, `flicker` 0..1; `affects` all | person |
+  background.
+- The room: `--person='{"level":0.6,"kelvin":5600}'` is the room's own light
+  on the person (1 = as filmed); `--background='{"level":0.4,"kelvin":4000,"distance":5}'`
+  the wall's (distance in head heights moves the shadows), with `wash`
+  (`color`, `color2`, `amount`, `angle`, `softness`) and `pool` (`x`, `y`,
+  `size`, `color`, `amount`); `null` removes either.
+- Keep the key on the side the real light comes from (relight-auto does):
+  lighting against the filmed light looks fake.
+- Works with background effects (blur, remove, studio plate) and camera
+  filters: the lighting runs first, on the filmed picture.
+- The face mesh is computed in the background the first time a clip is lit
+  (about real time / 5); the lighting works before it lands.
+
