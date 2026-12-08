@@ -814,7 +814,7 @@ Returns `{ path, pinned: [{id, row, lane}], timelineLanes: {media, audio}, revis
 | `a2a.send` | `peerId` (req), `text` (req), `skill`, `files[]`, `taskId` | Hand a job to another agent (only when the user asked or agreed). |
 | `a2a.task` | `peerId` (req), `taskId` (req) | Check a job you handed out. |
 | `agent.persona-get` | none | The user's editor persona: name, character, tone, always/never rules, what to call them, proactivity, quiet hours. |
-| `agent.persona-set` | `name`, `character` (panda, fox, owl, cat), `tone` (friendly, direct, hype, calm), `toneNotes`, `always[]`, `never[]`, `userName`, `proactivity` (quiet, balanced, hands-on), `quietHours {enabled,start,end}`, `showCharacter`, `met` | Change the editor's persona when the user asks; lists replace the whole list. |
+| `agent.persona-set` | `name`, `character` (panda, fox, owl, cat), `tone` (friendly, direct, hype, calm), `toneNotes`, `always[]`, `never[]`, `userName`, `proactivity` (quiet, balanced, hands-on), `quietHours {enabled,start,end}`, `showCharacter`, `acceptAgentTasks`, `editTips`, `editorSpeech` (both off until the user asks), `met` | Change the editor's persona when the user asks; lists replace the whole list. |
 | `agent.remind` | `text` (req), `at` (req, ISO 8601), `projectId` | A reminder on Home at that time, with a desktop notification. |
 | `agent.feed-list` | `limit` | What the editor said on its own on Home lately, plus pending reminders. |
 | `agent.feed-dismiss` | `id` (req) | Remove a feed item; a dismissed suggestion never returns. |
