@@ -620,7 +620,7 @@ The user can turn the cursors off (Settings, AI, Your editor, or the pointer but
 
 `agent.session-list` (id, title, timestamps; `running:false` when the embedded
 server is down, never starts it; includes `cliTurns` from the "Claude (your
-Claude Code)" / "ChatGPT (your Codex)" runtimes) and `agent.session-stop
+Claude Code)" / "ChatGPT (your Codex)" / "Gemini (your Antigravity)" runtimes) and `agent.session-stop
 --sessionId=<id or chatId> | --all=true` (aborts, keeps the transcript). Use when
 the user reports the in-app agent doing something unattended.
 
