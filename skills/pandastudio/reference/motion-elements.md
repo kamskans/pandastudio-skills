@@ -90,7 +90,8 @@ zooms carry `origin: "style-edit"`). An element you edit (in the editor or with
 `project.update-motion-element`) becomes yours and a re-run leaves it alone.
 
 After it runs: `project.render-sheet --fromMs --toMs --count=8` across the
-video and look. Adjust single elements with `project.update-motion-element`.
+video and look, then `project.render-sheet --sampling=overlays` over each
+stretch with elements to see their entrances and exits. Adjust single elements with `project.update-motion-element`.
 
 ## The verbs
 

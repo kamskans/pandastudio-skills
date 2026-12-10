@@ -217,7 +217,7 @@ pandastudio project.update-region --id=$ID --regionType=clip-transform --regionI
 JOB=$(pandastudio project.center-camera-on-face --id=$ID --json | jq -r .data.jobId)
 pandastudio job.wait --id=$JOB --json
 pandastudio project.center-camera-on-face --id=$ID --clear=true
-# In the editor: Video tab -> Layout -> Keep face centred.
+# In the editor: Video tab -> Camera position -> Keep face centred.
 # PODCASTS: the same verb tracks EVERY participant's own camera (host + guests)
 # and the participant tiles (pair, grid, screen-share strip) centre on each
 # face. The editor already scans a podcast in the background when it opens, so
@@ -335,7 +335,7 @@ pandastudio project.add-motion-element --id=$ID --type=chapter --atMs=328700 \
 # 0. More padding (set-style / set-clip-style) shrinks it further. Camera size
 # is the user's to choose: set-clip-style --screenShareCameraSize=0..100
 # (50 default; larger = wider column on 16:9 / taller row on 9:16, the tiles
-# widen from 3:4 toward 16:9). Editor: Video tab > Layout > Camera size.
+# widen from 3:4 toward 16:9). Editor: Video tab > Camera position > Camera size.
 # borderRadius 0 gives the screen square corners.
 pandastudio project.set-clip-style --id=$ID --clipId=clip-1 --screenShareCameraSize=75
 # Camera side: --screenShareCameraSide=left puts the camera column on the LEFT
@@ -344,7 +344,7 @@ pandastudio project.set-clip-style --id=$ID --clipId=clip-1 --screenShareCameraS
 # default. Only the side-by-side arrangement (landscape canvases) has a side;
 # on 9:16 the cameras stay under the screen. Per clip, one undo step, honored
 # in preview + export, and the share-start transition animates toward it.
-# Editor: Video tab > Layout > Camera side (Left / Right).
+# Editor: Video tab > Camera position > Camera side (Left / Right).
 pandastudio project.set-clip-style --id=$ID --clipId=clip-1 --screenShareCameraSide=left
 
 # Divider between the people (one per project, preview = export). Default
@@ -354,7 +354,7 @@ pandastudio project.set-clip-style --id=$ID --clipId=clip-1 --screenShareCameraS
 # two-shot in 9:16, the three / four person grids (not on a camera card or a
 # screen share). width is px on a 1080p canvas (1-40, scales to 4K); pass only
 # what changes; --width=0 or --clear=true removes it.
-# Editor: Video tab > Layout > Divider.
+# Editor: Video tab > Camera position > Divider.
 pandastudio project.set-podcast-divider --id=$ID --color=#C8F051 --width=6
 pandastudio project.set-podcast-divider --id=$ID --clear=true
 # Use project.add-clip-transform-region with
@@ -679,8 +679,22 @@ Rules:
   `y=(iy-maskRect.y)/maskRect.height`, `width=iw/maskRect.width`,
   `height=ih/maskRect.height`. Prefer an un-zoomed moment for placement.
 - **`project.render-sheet --fromMs --toMs --count --cols`** returns one contact
-  sheet (cell k = frame k, row-major): the cheap way to check a whole span or
-  an animation.
+  sheet (cell k = frame k, row-major): the cheap way to check a whole span's
+  pacing and layout. It puts a frame in every shot, so it is blind to motion:
+  a 12-frame entrance (0.4 s) has no cell in a sheet sampled once a second.
+- **Motion check: `project.render-sheet --sampling=overlays [--fromMs --toMs]
+  [--everyMs=100]`** samples every `everyMs` around each layer that starts or
+  ends in the range (graphics, images, videos, elements, annotations, zooms):
+  one frame just before the start, then through the first 400 ms; through the
+  last 400 ms, then one just after the end. Up to 48 small cells;
+  `frames[].label` names each cell ("Hook title (graphic) in +200ms"). Look
+  for: an entrance that pops with no ease, a slide from the wrong edge or one
+  that overshoots, a frame of the graphic before its animation starts, a fade
+  out in place, text colliding with the captions for a few frames, a blank
+  frame after the exit. `unsampledEdges` = edges that didn't fit: sheet again
+  from `edgeWarning`'s fromMs. **`--everyMs=<ms>` alone** samples a short range
+  densely (48 frames max: 100 ms covers 4.8 s), for a transition, a zoom ramp
+  or a camera move.
 - **`project.detect-face --fromMs --toMs`** samples the FINAL composited frames
   (layout, crop, zoom applied) and returns `face` {x,y,width,height} as 0..1
   fractions of the frame (the union across samples, so head movement is

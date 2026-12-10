@@ -6,8 +6,9 @@ Use this for camera-style moves on real footage. For animated text and
 vector graphics keep using motion graphics (`motion.*`, HTML/GSAP).
 
 Always verify after adding motion: `project.render-sheet --fromMs --toMs
---count=8` across the span (or `project.render-frame` at 2 to 3 times inside
-it) and look at the frames.
+--everyMs=100` across the move (48 frames max, so 4.8 s; widen everyMs for a
+longer move), or `--sampling=overlays` over a stretch with layers coming and
+going, and look at the frames.
 
 WHEN to reach for each of these is in SKILL.md "Which tool for which moment".
 

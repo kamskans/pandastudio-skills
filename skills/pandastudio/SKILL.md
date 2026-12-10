@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.420.0 -->
+<!-- version: 3.423.0 -->
 
 # PandaStudio
 
@@ -84,7 +84,14 @@ the export come last.
    match doesn't stop the rest; read `results[]`).
 3. **Moves** (no style pack or recipe): emphasis zooms and the moves from
    "Which tool for which moment", chosen on the final words, placed in one
-   batch.
+   batch. When the edit adds layers that take time to make (graphics, b-roll,
+   generated images, music), **plan first, then fill**: one
+   `project.add-placeholders` call lays every planned layer out as a labelled
+   block (`[{label, kind, startMs, endMs, note}]`), so the person sees the
+   shape of the edit in seconds and can move or delete a block; then
+   `project.fill-placeholder --placeholderId --command=project.add-motion-graphic --args='{...}'`
+   makes each one over the block's CURRENT span and removes the block.
+   Export refuses while any remain (`placeholders_pending`).
 4. **Style** on the final cuts, without waiting for Enhance voice: a style
    pack (`style.apply` -> `style.guide` -> `style.write-plan`, or `style.plan`
    for an edit over 3 minutes) or a recipe;
@@ -234,7 +241,9 @@ compiler. `job.get`, `job.list`, `job.cancel` inspect and stop jobs.
   from a long recording therefore returns its own words, not the whole
   source transcript.
 - **Check before and after you export:** `project.render-frame` /
-  `render-sheet` (blurs, camera sections and all layers drawn),
+  `render-sheet` (blurs, camera sections and all layers drawn; for MOTION,
+  `render-sheet --sampling=overlays` samples every 100 ms around each layer's
+  entrance and exit),
   `project.detect-face` (where the face is, before placing anything that must
   not cover it), `export.verify --exportId` (finished MP4 vs the editor). Detail:
   visual-edits.md "Seeing frames".

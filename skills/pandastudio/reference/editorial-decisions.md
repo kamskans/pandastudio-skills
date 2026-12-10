@@ -172,6 +172,20 @@ Word and filler cuts land on the quietest point between the cut words and their 
    table. Shorts: the hook treatment plus at most two moves. Skip only when a
    recipe or the user forbids it; the restraint caps below still hold. Verify
    each move as you place it (below).
+    **Plan first, then fill.** Once steps 8-9 have decided what goes where,
+    lay every planned layer out at once with ONE `project.add-placeholders`
+    (`[{label:"Hook title", kind:"graphic", startMs, endMs, note:"what fills it"}]`)
+    before making any of them: the person sees dashed "Planned: ..." blocks
+    across the whole timeline in seconds and can move or delete one while you
+    work. Then make each with `project.fill-placeholder --placeholderId
+    --command=<the add verb> --args='{...}'` (it uses the block's CURRENT
+    span, so a move the person made is kept, and removes the block). A block
+    the person deleted is a layer they don't want: skip it. A renderer that
+    only starts a job (`motion.generate`): `job.wait`, then fill with
+    `project.add-motion-graphic` from the result. Before `preview.show` and
+    export, `project.timeline-summary` shows no `placeholders` left (export
+    refuses with `placeholders_pending` otherwise); remove ones you dropped
+    with `project.remove-placeholders`.
 10. **Only for "make it engaging / cinematic / give it energy"** (not a plain
     clean-up): scene transitions at real section boundaries
     (`project.add-transition`, ~1 per major section, one style). Still no FX.
@@ -181,7 +195,10 @@ Word and filler cuts land on the quietest point between the cut words and their 
     face, the planned moves are there. The sheet puts a frame in every shot
     (clip boundaries, cuts, scene changes such as a window switch in a screen
     capture); when it returns `unsampledChanges`, sheet those stretches too.
-    Fix, then re-check.
+    Then the motion: `project.render-sheet --sampling=overlays` over each
+    stretch with graphics (a once-a-second sheet never shows an entrance):
+    entrances ease, nothing flashes early or fades out in place, nothing
+    collides with the captions. Fix, then re-check.
 12. **Generate** title / description / timestamps (`llm.generate-title`,
     `llm.generate-description`, `llm.generate-timestamps`; they name known
     speakers on their own, and `--instruction` passes on what the user wants
@@ -283,6 +300,7 @@ the word that names the thing (callouts 200-400 ms, as below).
 | Gentle push on a face / full-height run, held to the cut | `project.add-zoom --scale=1.066 --rampMs=<duration> --easing=ease-in-out --release=cut --soundUrl=none` (1.09 / 1.17 with a 0.5 s ramp for a quicker push) | the classic 1.25x punch that zooms back out |
 | Camera shake on a landing (a card or word that lands) | `project.add-zoom --scale=1 --durationMs=700 --shake='{"amount":8,"axis":"y"}' --soundUrl=none` | a slam motion element just for the kick |
 | Speaker's head breaking out of a panel; speaker framed by face size / eye line in a layout | `project.add-clip-transform-region` on a cam-* preset with `popOut`, `framing`, `rect`, `frame` (reference/video-authoring.md 5b) | a person cut-out sticker over a cropped panel |
+| The speaker beside, above or in a corner of a picture / clip / graphic (product shot, screenshot, reaction clip, two angles) | `project.add-layout` with `slots` (`project.list-layouts` for the ids); leave a slot out when the person should pick the media | a free-floating overlay box over the face |
 | Glow, light leak, texture over footage | `--blendMode` on the overlay / FX / adjustment (`screen` drops black, `multiply` drops white, `softLight` / `overlay` lay texture in) | an opaque overlay |
 | A zoom you need to shape frame by frame | `project.convert-to-keyframes --regionId=<zoomId>` | re-placing zooms by hand |
 
@@ -303,8 +321,8 @@ Restraint and variety (defaults; the user's style or recipe wins):
 - **Vary.** Don't repeat one move on consecutive beats; alternate with zooms,
   graphics and plain footage.
 - **Verify every move.** After each 2.0 move, call `project.render-frame` at
-  its midpoint (or `project.render-sheet --fromMs --toMs --count=8` for a
-  range or anything that moves) and look at it; this overrides any "don't
+  its midpoint (or `project.render-sheet --fromMs --toMs --sampling=overlays`
+  for anything that enters, leaves or moves) and look at it; this overrides any "don't
   render" rule about motion_screenshot. Check: the head covers part of the
   title but it still reads; captions clear of the lower third; the key is
   clean; text inside the frame. Ramps and freezes change the output length: re-read
