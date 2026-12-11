@@ -94,25 +94,37 @@ voiceovers, music, sound effects and unmuted overlay videos. Each is measured
 on the file it plays (the enhanced file once Enhance voice has run), then:
 speech lands at -16 LUFS, music sits `musicBelowVoiceDb` under it (default 8)
 and ducks under every voice (wordless voiceovers get their speech detected,
-so the music ducks under them too), sound effects sit `sfxBelowVoiceDb` under
-it (default 4). Muted (volume 0) and silent sources are left alone; keyframed
-volumes keep their shape. One call, one undo step in the editor (the Audio
+so the music ducks under them too), short sound effects (accents) sit
+`sfxBelowVoiceDb` under it (default 4) and ambience (a sound effect that loops
+or plays 8 s or longer: rain, room tone, crowd) sits `ambienceBelowVoiceDb`
+under it (default 14), with an 80 Hz high-pass added to ambience that has none
+(`highPassAmbience=false` to skip). A track's own Gain effects (its FX rack;
+the main track's rack for clips) count as part of its level, so a sound already
+turned up or down isn't corrected twice. When the volume (max 2, +6 dB) can't
+lift a quiet audio track far enough, the rest goes onto that track's Gain
+effect (its last one, or a new one, up to +12 dB). Muted (volume 0) and silent
+sources are left alone; keyframed volumes keep their shape. One call, one undo step in the editor (the Audio
 tab's Even out levels button does the same).
 
 ```bash
 # Run after Enhance voice and after adding voiceovers / music, before export
 pandastudio audio.even-out-levels --id=$ID --json
-# -> { changes: [{ target: "clip"|"audio"|"overlay", id, name, lufs,
-#      volumeBefore, volumeAfter, changeDb, shortByDb? }], skipped: [...],
-#      duckingAdded: ["audio-2"], targets: { voiceLufs, musicLufs, sfxLufs } }
+# -> { changes: [{ target: "clip"|"audio"|"overlay", id, name,
+#      role: "voice"|"music"|"accent"|"ambience", lufs, volumeBefore,
+#      volumeAfter, changeDb, rackGainDb?, highPassHz?, shortByDb? }],
+#      skipped: [...], duckingAdded: ["audio-2"],
+#      targets: { voiceLufs, musicLufs, sfxLufs, ambienceLufs } }
 # See the plan without changing anything
 pandastudio audio.even-out-levels --id=$ID --dryRun=true --json
 # Music further under the voice; leave ducking as it is
 pandastudio audio.even-out-levels --id=$ID --musicBelowVoiceDb=12 --duckMusic=false --json
+# Ambience even further back, accents a little lower, no high-pass
+pandastudio audio.even-out-levels --id=$ID --ambienceBelowVoiceDb=16 --sfxBelowVoiceDb=6 --highPassAmbience=false --json
 ```
 
-`shortByDb` on a change = still that far below the level at full volume
-(volumes stop at 2, +6 dB): suggest Enhance voice on that clip, then run it
+`shortByDb` on a change = still that far below the level at full volume and
+full Gain effect (clips can't take a Gain effect of their own: the main track
+shares one rack, so a quiet clip stops at volume 2, +6 dB): suggest Enhance voice on that clip, then run it
 again. Prefer this over setting clip volumes one by one; use per-clip volume
 below only for a deliberate exception afterwards.
 
