@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.424.0 -->
+<!-- version: 3.427.0 -->
 
 # PandaStudio
 
@@ -53,7 +53,14 @@ touched a project, finish with a short summary they can trust:
 A partial pass says so in the first line ("Partly done: ..."). Never end on a
 tool result or a vague "updated your project". If they want it undone:
 `agent.run-restore` (works from inside your current turn; `agent.run-list`
-finds the run) or the chat's **Undo this run** button.
+finds the run) or the chat's **Undo this run** button. To take back ONE edit
+and keep the rest ("put the zoom back but keep the cuts"): `changes.list`,
+then `changes.undo --changeId=...` (2.1.100+).
+
+Pass `reason` (one short line, the user's language) on every editing call:
+`transcript.delete-words --ids=... --reason="Second take of the intro, kept the
+cleaner one"`. The user reads it beside that edit in the Changes panel; say
+what was wrong or what it is for, not what the tool did.
 
 ## Errors that tell you to wait or stop
 
@@ -294,7 +301,7 @@ This file is the core. Everything else is in `reference/`, loaded when the task 
 **Reference docs** (depth on one area):
 
 - [`3d-captions.md`](reference/3d-captions.md): 3D camera captions
-- [`audio-color-music.md`](reference/audio-color-music.md): Audio cleanup, background audio, music, color (LUT)
+- [`audio-color-music.md`](reference/audio-color-music.md): Audio cleanup, background audio, music, color grading (measure, Auto, Match, grade)
 - [`captions-metadata.md`](reference/captions-metadata.md): Captions, AI metadata, YouTube thumbnails
 - [`commands.md`](reference/commands.md): Command reference
 - [`connectors.md`](reference/connectors.md): Connectors: Higgsfield, fal, HeyGen, ElevenLabs, Fish Audio, Replicate and your own MCP servers

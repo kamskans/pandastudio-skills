@@ -60,7 +60,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - **project**, native motion and looks (2.0) — add-motion, set-keyframes,
   add-keyframe, remove-keyframe, convert-to-keyframes, set-animation, set-behaviors, pin-to-motion,
   set-overlay-mask, track-focus-face, add-adjustment, update-adjustment,
-  set-clip-color, set-clip-lut, add-3d-captions (native-motion.md,
+  set-clip-grade, analyse-color, auto-color, match-color, set-clip-color, set-clip-lut, add-3d-captions (native-motion.md,
   audio-color-music.md, 3d-captions.md)
 - **project**, audio — add-audio, add-sound-cues, remove-audio, set-clip-volume,
   set-audio-ducking, set-volume-keyframes, add-volume-keyframe,

@@ -208,3 +208,21 @@ plain typing; only when the user asked. The editor shows them as keystroke
 elements (`project.keystrokes`, `project.set-keystrokes`). Needs the same
 Accessibility / Input Monitoring access as click capture; without it the take
 records normally with no keys.
+
+## Zoom and cursor motion (2.1.100+)
+
+Screen recordings play their zooms on one spring camera by default
+(`project.set-motion --cameraFeel=focused`): each zoom starts early so it has
+arrived when its range begins, zooms less than 1.5 s apart hold and pan across
+instead of dipping out, and cursor-follow zooms move only when the cursor nears
+the edge. Pick `smooth` for creative or showcase videos, `rapid` for fast
+demos, `classic` only when the user wants the old fixed curves. A zoom with its
+own `rampMs` / easing / `release: "cut"` still plays exactly as set.
+
+The drawn cursor gets the same treatment (`--cursorFeel`, default `medium`),
+plus polish that is on by default: it stops 1 s before the end (the move to
+Stop recording never shows), holds still through small hand shakes, and leans
+slightly into sideways moves. For a looping video or GIF add
+`--cursorLoopMs=1500` so the cursor glides back to its start. Cursor
+positions are recorded about 60 times a second (older recordings: 10), so
+curved moves keep their shape.

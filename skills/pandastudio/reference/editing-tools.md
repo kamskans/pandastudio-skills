@@ -126,8 +126,9 @@ videos), SFX (~190 bundled:
 or `--tag`; place many timed cues in one call with `project.add-sound-cues
 --group=sfx --cues='[{"sound":"ui-click-soft-1","atMs":1200,"volume":0.5}]'`,
 re-run with the same group to replace them; `media.generate-sound-effect` only
-when nothing fits) and colour (`project.set-clip-color
---preset=flat-footage` first, then `project.set-clip-lut`; `--target=camera`
+when nothing fits) and colour (measure with `project.analyse-color`, then `project.auto-color`
+or `project.match-color --referenceClipId=...` for several cameras, then
+`project.set-clip-grade` for the look, wheels, curves, HSL; `--target=camera`
 grades the camera separately). "Add a filter to my camera", "make me look
 warmer / softer", "smooth my skin", "black and white me" = a camera filter,
 not a grade: `project.set-camera-filter --id=$ID --look=warm|cool|natural|vivid|soft|studio|film|bw

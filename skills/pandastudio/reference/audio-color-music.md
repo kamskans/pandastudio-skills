@@ -440,6 +440,45 @@ pandastudio project.place-on-beats --id=$ID --regionIds='["overlay-7","overlay-9
   has "Place on beats" (every beat / 2 / bar) for the pictures and clips over
   the track.
 
+### Color grading from numbers (Color panel, 2.1.100+)
+
+Every clip layer has ONE grade (the editor's Color section): exposure, white
+balance, contrast, tone ranges, lift / gamma / gain / offset wheels, curves,
+HSL ranges, saturation / vibrance and a look with a strength. It renders the
+same in preview, render-frame and export. Never grade by eye from a guess:
+measure, change, measure again.
+
+```bash
+# 1. Measure (read only). p50 ~0.40-0.50 = well exposed; p95-p5 ~0.65-0.85 = full range;
+#    cast.temperature / cast.tint near 0 = neutral greys; issues[] says what is off.
+pandastudio project.analyse-color --id=$ID --json
+# -> { clips: [{ clipId, grade, source: {luma, mean, cast, saturation, clipped}, graded: {...}, issues }] }
+
+# 2a. Auto: exposure, contrast, temperature, tint from the measured frame (looks stay)
+pandastudio project.auto-color --id=$ID --json          # every video clip
+# 2b. Two cameras / takes that should match: grade one, then match the rest to it
+pandastudio project.match-color --id=$ID --referenceClipId="$HERO" --json
+
+# 3. Creative grade: patch only what you name (null clears a field)
+pandastudio project.set-clip-grade --id=$ID --clipId="$CLIP_ID" \
+  --patch='{"look":{"id":"cinematicTealOrange","strength":0.5},"gain":{"x":0.1,"y":0.05,"l":0},"hsl":{"orange":{"sat":-0.1}}}' --json
+# Copy one clip's grade to others / every clip
+pandastudio project.set-clip-grade --id=$ID --fromClipId="$HERO" --json
+# Clear
+pandastudio project.set-clip-grade --id=$ID --clipId="$CLIP_ID" --reset=true --json
+```
+
+- Wheels: `{x, y}` pushes toward a hue (0 deg red, 120 green, 240 blue), `l`
+  darker / brighter; lift = shadows, gamma = mid tones, gain = highlights.
+  Small moves (0.05-0.15) read as a grade; 0.3+ is a strong tint.
+- Skin sits in the orange HSL band: keep `orange.hue` within +-0.15.
+- `--target=camera` grades the camera of a screen + camera clip on its own.
+- Check after with `project.analyse-color` (graded vs source) and a
+  `project.render-frame`.
+- `set-clip-color` and `set-clip-lut` below still work and write the same
+  grade (correction -> exposure / contrast / saturation / temperature, LUT ->
+  look).
+
 ### Color correction (fix the footage first)
 
 A LUT preset is a creative *look*. It can't rescue footage shot with a flat or log
