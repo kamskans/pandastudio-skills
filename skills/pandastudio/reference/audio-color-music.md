@@ -86,6 +86,36 @@ pandastudio project.remove-original-voice --id=$ID --regionId=enhance-off-1 --js
   computer's sound: Enhance voice cleans the mic stem only and mixes the system
   audio back untouched (`systemAudioKept: true` in the result).
 
+### Even out levels (`audio.even-out-levels`): balance the whole edit
+
+Enhance voice evens the level inside one recording; this evens the levels
+BETWEEN every source: main-track clips recorded at different gains,
+voiceovers, music, sound effects and unmuted overlay videos. Each is measured
+on the file it plays (the enhanced file once Enhance voice has run), then:
+speech lands at -16 LUFS, music sits `musicBelowVoiceDb` under it (default 8)
+and ducks under every voice (wordless voiceovers get their speech detected,
+so the music ducks under them too), sound effects sit `sfxBelowVoiceDb` under
+it (default 4). Muted (volume 0) and silent sources are left alone; keyframed
+volumes keep their shape. One call, one undo step in the editor (the Audio
+tab's Even out levels button does the same).
+
+```bash
+# Run after Enhance voice and after adding voiceovers / music, before export
+pandastudio audio.even-out-levels --id=$ID --json
+# -> { changes: [{ target: "clip"|"audio"|"overlay", id, name, lufs,
+#      volumeBefore, volumeAfter, changeDb, shortByDb? }], skipped: [...],
+#      duckingAdded: ["audio-2"], targets: { voiceLufs, musicLufs, sfxLufs } }
+# See the plan without changing anything
+pandastudio audio.even-out-levels --id=$ID --dryRun=true --json
+# Music further under the voice; leave ducking as it is
+pandastudio audio.even-out-levels --id=$ID --musicBelowVoiceDb=12 --duckMusic=false --json
+```
+
+`shortByDb` on a change = still that far below the level at full volume
+(volumes stop at 2, +6 dB): suggest Enhance voice on that clip, then run it
+again. Prefer this over setting clip volumes one by one; use per-clip volume
+below only for a deliberate exception afterwards.
+
 ### Per-clip volume (balance loudness across clips)
 
 Each main-track clip carries a linear audio **gain**: `1` = original level (the

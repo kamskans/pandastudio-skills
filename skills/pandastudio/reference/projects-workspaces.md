@@ -217,7 +217,7 @@ Every new project lives in its own folder (`<Projects location>/<Name>/<Name>.pa
 opens on any computer. Older projects stay flat in the recordings folder until
 moved. Full guide: [`reference/projects-and-transcription.md`](projects-and-transcription.md#projects-on-several-computers).
 
-- `system.get-projects-location` / `system.set-projects-location --provider=icloud|dropbox|googledrive|onedrive`
+- `system.get-projects-location` / `system.set-projects-location --provider=icloud|dropbox|googledrive|onedrive|pcloud|drime`
   (or `--folder=<abs>`, `--reset=true`): where NEW projects go. A synced cloud
   folder is how the user's second Mac opens the same projects. Existing
   projects only move with `--move=true` or `system.move-projects-to-location`
@@ -230,6 +230,12 @@ moved. Full guide: [`reference/projects-and-transcription.md`](projects-and-tran
   `providerSyncAppWarning` / `syncAppWarning` / `warning` text. `true` only
   means the app was detected; it can still be paused or signed out, so never
   tell the user their projects are synced.
+  pCloud Drive (`pcloud`, ~/pCloud Drive or P:) streams files as they are
+  read: nothing shows as cloud-only, and keep-downloaded can't pin it; for
+  projects edited on this computer, tell the user to turn on pCloud's Offline
+  Access (Sync) for the project folder. Drime (`drime`, ~/Library/CloudStorage/
+  Drime on a Mac, its registered sync folder on Windows) works like OneDrive's
+  files on demand.
 - **Is it the right folder?** `system.get-projects-location` also returns
   `account` (the sync folder's account, e.g. the Google Drive email; every
   computer must be signed in to the same one), `placement.kind` and

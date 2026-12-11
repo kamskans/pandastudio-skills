@@ -77,7 +77,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - **review** — list, resolve, add, update, delete (pins the user put on the
   preview; "Review items" below, commands.md)
 - **caption** — toggle, set-template, set-style, set-punctuation, move (captions-metadata.md)
-- **audio** — enhance (aliases: clean, reset-clean), probe, normalize (audio-color-music.md)
+- **audio** — enhance (aliases: clean, reset-clean), even-out-levels, probe, normalize (audio-color-music.md)
 - **motion** — list, generate, render-html, screenshot, check, concat, verify-frames,
   themes, list-storyboards, generate-storyboard, catalog [catalog-search],
   catalog-item, craft, render-film (motion-templates.md, custom-html.md,
