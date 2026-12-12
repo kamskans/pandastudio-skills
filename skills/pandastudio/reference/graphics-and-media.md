@@ -17,8 +17,14 @@ Read before adding motion graphics, effects, voiceover, generated B-roll, a face
     that only holds the words is not a fit. Authoring is a first-class choice,
     not a fallback, and needs no apology.
   See "Motion graphics".
-- **Mode B — a video built FROM SCRATCH** (promo, launch, teaser, app ad,
-  explainer, intro/outro, CTA; no source clip): hand-authored scenes via
+- **A product promo, launch film, feature teaser or app ad** (the product is
+  the star, nobody talks to camera): read
+  [`reference/product-promo.md`](product-promo.md) FIRST. The film is a 3D
+  scene built from the scene kit's shot blocks with the product's real
+  footage in the screens, not a hand-written HTML film; HTML is for single
+  overlays only.
+- **Mode B — any other video built FROM SCRATCH** (an animated explainer,
+  intro/outro, CTA, an abstract concept; no source clip): hand-authored scenes via
   `motion.render-html`, NOT templates. **Every one follows the house
   standard, the launch-film grammar:** load
   [`reference/promo-and-mg-videos.md`](promo-and-mg-videos.md)

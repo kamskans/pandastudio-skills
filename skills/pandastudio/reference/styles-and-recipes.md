@@ -15,8 +15,9 @@ edits the user can change; the pack places ALL of it: never add captions,
 zooms, B-roll, music or motion elements to a styled project yourself.
 
 **Which pack.** Shorts of one person to camera (9:16, 25-90 s): Editorial
-Proof, Ribbon Depth, Ember Brief, Night Class, Prop Room (Open Canvas and
-Seamline in beta), plus native packs such as `hype`. Other packs have their
+Proof, Ribbon Depth, Ember Brief, Night Class, Prop Room (Open Canvas,
+Seamline, Night Marquee, Gilded, Velvet Studio and Poster Era in beta;
+Velvet Studio and Poster Era need PandaStudio 2.1.101 and later), plus native packs such as `hype`. Other packs have their
 own `aspect` (9:16, 16:9 or 1:1) and `footage` (camera, screen,
 camera+screen, podcast, none): choose one that fits the project.
 `recipe.pick` lists the packs that fit (`kind: "style-pack"`, Editorial Proof

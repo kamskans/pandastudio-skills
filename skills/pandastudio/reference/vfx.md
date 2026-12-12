@@ -79,7 +79,7 @@ Recipes:
 | hearts | hearts floating up by the head | front | head |
 | speedLines | streaks while moving fast | behind | body |
 
-Content: `color`, `color2`, `intensity` 0..2, `size` 0.3..3, `amount` 0..2.
+Content: `color`, `color2`, `intensity` 0..2, `size` 0.3..3, `amount` 0..2, `steady` (aura only: the glow holds still instead of breathing; with `amount` 0 it is a clean rim light with no motes, PandaStudio 2.1.101 and later).
 
 Anchors: head, face, aboveHead, chest, waist, leftHand, rightHand (the
 person's own hands: their left hand is on the picture's right), feet, body.

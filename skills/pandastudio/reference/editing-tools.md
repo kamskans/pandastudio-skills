@@ -454,6 +454,9 @@ WHEN: "Which tool for which moment" above. HOW:
   chromaticAberration, smooth (touch up), sharpen, posterize, glitch, lightRays
   (+ `raysOrigin`), shake, LUT `look`, `correction`, `--clipId [--layer=camera]`,
   keyframes, fades); clip grades and adjustment layers are one effect library.
+  `--cadence=12` (4-24, whole-frame layers, PandaStudio 2.1.101 and later)
+  steps everything under the layer at a film frame rate: a retro, stop-motion
+  or hand-cranked feel, usually with `grain` and `vignette`.
 - **Callouts:** `project.add-annotation --type=callout --callout=<shape|object>`
   (arrow, curved-arrow, circle, box, underline, highlight, badge, click; draw-on,
   hand style); restyle with `update-region --callout`.

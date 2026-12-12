@@ -521,7 +521,8 @@ network); preview and export match. Duration defaults to 5000ms.
   STUDIO PLATE. Bundled ids: `warm-creator` (default, soft warm key),
   `tech-rgb` (cool RGB rim), `neutral-grey`, `podcast-warm` (warm tungsten),
   `daylight-airy`, `gradient-gel` (magenta/teal), `cinematic-dark` (dramatic
-  side) — or an absolute/`file://`/`data:` image. `--backgroundFit=cover`
+  side), `crimson-seamless` (a deep crimson paper sweep, one soft round light
+  behind the head; PandaStudio 2.1.101 and later), or an absolute/`file://`/`data:` image. `--backgroundFit=cover`
   (default) or `contain`. `--plateBlur=<px>` softens the plate (blur sigma
   at 1080p, 0..60, default 0 = sharp): a soft backdrop reads as depth of field
   and hides a low-resolution picture (PandaStudio 2.1.94 and later). Pick a

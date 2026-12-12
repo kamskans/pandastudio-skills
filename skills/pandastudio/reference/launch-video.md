@@ -17,6 +17,11 @@ disagree, the house standard wins.
 
 ## The shot grammar: one world, one camera
 
+> **A product promo or launch film with no speaker starts at
+> [product-promo.md](product-promo.md):** build it as a 3D scene from the
+> scene kit's blocks with real footage in the screens. This doc is for the
+> motion grammar and for single HTML overlays inside that film.
+
 The difference between a launch film and a slideshow is not the components, it is
 the shape of the whole piece. Good launch films (HeyGen's Astra film, Linear, Raycast,
 Notion) are **one continuous product world the camera flies across**, not a run of

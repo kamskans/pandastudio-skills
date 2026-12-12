@@ -2,6 +2,11 @@
 
 # Promo and motion-graphics videos: the house standard
 
+> **A product promo or launch film with no speaker starts at
+> [product-promo.md](product-promo.md):** build it as a 3D scene from the
+> scene kit's blocks with real footage in the screens. This doc is for the
+> motion grammar and for single HTML overlays inside that film.
+
 Load this for every video where motion graphics ARE the picture: a product
 launch, a promo, a feature teaser, a "what's new" reel, an app ad, an
 animated explainer, an intro or outro. It is also the bar for any custom

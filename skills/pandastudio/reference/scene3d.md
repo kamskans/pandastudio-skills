@@ -31,6 +31,13 @@ edit a block's params and render again). Mix them with your own shots.
   { "use": "end-card", "from": 40.8, "to": 45.6, "title": "Acme", "tagline": "One line.", "cta": "Try it free at acme.com", "logo": "/abs/logo.png" } ] }
 ```
 
+- **Every screen slot takes video** (PandaStudio 2.1.101 and later): the
+  desk-opener `laptop` / `monitor`, the window-feature and prompt `image`,
+  the phones `images`. A path ending `.mp4` / `.mov` / `.m4v` / `.webm` plays
+  as a clip; `{ "video": "/abs/rec.mp4", "start": 12 }` starts 12 s in. Put
+  the product working on the screens; screens show the footage's exact
+  pixels (leave `lit` unset). The whole promo playbook:
+  [product-promo.md](product-promo.md).
 - Time the blocks on the music: pick the tempo first (`media.beat-grid`),
   then put every block's from/to on a bar line (100 BPM: a bar is 2.4 s).
   A block is 2-4 bars; a feature word gets a bar.
@@ -66,8 +73,15 @@ edit a block's params and render again). Mix them with your own shots.
   AgX no longer greys them): the default for `window`, use it for phones and
   logos on a backdrop. `background: "transparent"` on a screen shows only its
   pictures (a logo with `fit: "contain"`: no plate, the logo's own aspect;
-  the end-card block does this). Device screens in a lit room stay lit and get a glass coat
-  that reflects the room (`glass: false` to drop it).
+  the end-card block does this). Device screens (laptop, monitor, phone,
+  tablet) in a room show their picture's exact pixels too, with a little of
+  the lit glass over it: `reflection` 0-1 (default 0.12; higher reflects more
+  of the room and looks milkier). `lit: true` lights and tone maps the whole
+  picture like a physical surface: footage goes grey in a bright room, so
+  leave it unset. `glass: false` drops the glass coat.
+- The stills critique flags `flat`: a frame whose darkest parts are still
+  grey (washed out). Fix it before rendering; a path-traced frame is no
+  darker than its still.
 
 ## Devices, windows and props
 
@@ -91,6 +105,9 @@ edit a block's params and render again). Mix them with your own shots.
 - `dotFloor`: fine dots fading with distance under a backdrop shot.
 - `text3d` `style: neon` (light weight, clean glow: lit signage in a room),
   `style: solid` (exact colours: graphic type standing in the scene).
+  Contrast first: on a light set (cream walls, daylight, a white backdrop)
+  near-white neon disappears; use `solid` in a dark ink or one strong accent.
+  Neon reads on dark sets (night, a dark backdrop) only.
 
 ## Workflow
 
