@@ -464,7 +464,7 @@ added later keep it on the person.
    she comes closer. `vfx.list` gives all 64 with what each does and what to
    fill in. Pick by the moment: a hook line = titles (gold-serif-behind,
    outline-behind, gradient-word, italic-whip, title-reveal ...); a how-to =
-   steps (step-sequence, steps-list, connected-steps, number-counter); photos
+   steps (step-sequence, steps-list, step-trail, number-counter); photos
    of the topic = photos / stacks / walls / flythrough (carousel, card-fan,
    media-orbit, stacking-cards, tiled-gallery, media-tunnel ...); proof =
    social (comment-card, social-post, bubble-thread, notice-stack); the close =

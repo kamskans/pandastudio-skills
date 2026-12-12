@@ -39,12 +39,12 @@ what to fill in).
 | category | presets |
 |---|---|
 | titles | gold-serif-behind, outline-behind, brush-glow, italic-whip, script-condensed, counter-geometric, editorial-poster, split-blocks, caption-key-word, orbit-pills, word-cloud, gradient-word, title-reveal, title-sweep, title-push-3d, glow-pill |
-| steps | step-sequence, steps-list, stacked-list, connected-steps, number-counter, words-wheel, list-drum, dynamic-list |
+| steps | step-sequence, steps-list, stacked-list, step-trail, number-counter, words-wheel, list-drum, picture-list |
 | photos | carousel, media-orbit, card-rail, card-fan, scatter-cards, image-trail, flicker |
 | stacks | stacking-cards, unstacking-cards, tumble, toss |
 | walls | grid-3d, tiled-gallery, card-corridor, curved-wall, tag-wall |
 | flythrough | dive, media-tunnel, spawn-cards |
-| type | prompt-typewriter, typewriter-frame, glow-typewriter, sliced-roll, split-clones, kinetic-land, cursor-select, perspective-type, cascading-ticker, scatter-marquee, wave-marquee |
+| type | prompt-typewriter, typewriter-frame, glow-typewriter, sliced-roll, split-clones, kinetic-land, drag-select, perspective-type, racing-rows, scatter-scroll, wave-ride |
 | social | comment-card, comment-thread, social-post, bubble-thread, notice-stack, ai-chat, ask-anything, code-window, release-notes |
 | logo | logo-ending |
 

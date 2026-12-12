@@ -78,7 +78,7 @@ format a choice suits; no mark = both.
 | **Key term** | the word the point turns on | **`keyword`** on the stressed word (`tilt3d`, `whip`, `blocks` for variety) · `highlight` `look: "brush"` · `neon` / `bloom` / `scrapbook` by mood |
 | **A punchy phrase said word by word** | a slogan, "delete, rewrite, ship" | **`kineticText`** (`land`, `clones`, `roll`, `select` for an edit / correction) |
 | **Alternatives or qualities in a row** | "faster, simpler, cheaper", "people call me…" | **`wordDrum`** (`drum`, `wheel`; `cloud` around the person) |
-| **A list of 2-6 steps or points** | "three things", "step one…" | **`steps`** with `cueWordIds` · VFX `step-sequence` / `connected-steps` / `steps-list` · `card` with rows |
+| **A list of 2-6 steps or points** | "three things", "step one…" | **`steps`** with `cueWordIds` · VFX `step-sequence` / `step-trail` / `steps-list` · `card` with rows |
 | **A long list said fast** | "tools, songs, channels…", "and a hundred more" | **`scrollList`** · `ticker` (`rows`, `path: "wave"`) · VFX `cascading-ticker` |
 | **A number that matters** | "300 videos", "40% faster" | **`count`** · `chart` (`bars`, `line`, `meter`) when there are several numbers · VFX `number-counter` |
 | **Before / after, A vs B, old vs new** | "most people do X, I do Y" | **`compare`** (`panels`, `faceoff`, `wipe`, `swap`) |

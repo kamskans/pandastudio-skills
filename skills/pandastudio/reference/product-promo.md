@@ -69,7 +69,7 @@ pale glow on a cream room: it washes out.
 
 **Over the film**: the native **`title`** element (PandaStudio 2.1.101 and
 later): `project.add-motion-element { type: "title", content: { text,
-animation }, atMs, durationMs }`, 78 animations (full list in
+animation }, atMs, durationMs }`, 79 animations (full list in
 [motion-elements.md](motion-elements.md)). Pick by the beat's job:
 
 | Beat | Animation |
@@ -96,11 +96,22 @@ One family per film, two at most: a film that uses ten animations looks like a
 template sampler. Keep the brand accent in `style.accent`; the colour bands,
 glows and tints run toward it.
 
+**Lines in turn**: `title { text: "Record it once\nEdit by talking\nPost
+everywhere", animation: "light-sweep", sequence: "lines" }` reveals one line
+per beat under a band of light; any animation works with `sequence`.
+
 **Type we already have** (use these before writing any HTML type):
 - Native elements: `kineticText` (`land`, `clones`, `roll`, `select`, `board`),
   `keyword` looks (`poster`, `billing`, `tag`, `quote`, `slide` with `whip`),
   `behind` (`glow`, `chrome`), `wordDrum` (`wheel`, `drum`, `cloud`), `slam`,
-  `endCard`.
+  `endCard`, `chip` with `glowEdge` (a label in a capsule whose lit edge
+  cycles colour: a "new" badge), `ticker` (`path: "wave"` a big line riding
+  a wave across; `enter: "scatter"` letters flying in as it scrolls; `rows` +
+  `settle` racing rows), `lowerThird` typewriter with `lines` + `caretGlow`
+  (lines typed under a glowing caret, each swept away), `diagram` look
+  `flow` (step badges joined by a line drawing from one to the next),
+  `scrollList` with `activeImage` (a list scrolling one row per item with a
+  big picture of the active row).
 - Catalog templates (`motion.catalog` with `query: "type"`, mounted in a
   `motion.render-html` overlay): `headline-slam`,
   `kinetic-center-build`, `kinetic-type-swap`, `per-word-rise`,
