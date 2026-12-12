@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.434.0 -->
+<!-- version: 3.435.0 -->
 
 # PandaStudio
 
@@ -152,7 +152,13 @@ an explain beat looks generic; a hand-built name bar or number wastes time
 and drifts off the edit's style. Detail: editorial-decisions.md "Library or
 authored". A software promo's call to action is a `chip` with
 `button: true, cursor: true` (a large button a big pointer clicks, the sound
-on the press; 2.1.101+), not a hand-built HTML button.
+on the press; 2.1.101+), not a hand-built HTML button. Graphic sounds land
+their peak on the graphic's own motion and lean toward where it sits
+(2.1.101+): don't nudge them by hand; for timeline cues use `peakMs` from
+`asset.list-sounds` (atMs = moment - peakMs) and `pan`. Detail:
+audio-color-music.md "Graphics own their sounds". The user's own sound
+folders ("Your sounds": asset.add-sound-folder, list-sounds source=yours) are
+used like bundled ones and by compose-soundtrack by default (2.1.101+).
 
 Plans, the default pipeline in detail, "Which tool for which moment", MUST ASK and DO BY DEFAULT: [`reference/editorial-decisions.md`](reference/editorial-decisions.md). Read it before a multi-step edit.
 

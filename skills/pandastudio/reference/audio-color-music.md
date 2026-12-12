@@ -94,37 +94,25 @@ voiceovers, music, sound effects and unmuted overlay videos. Each is measured
 on the file it plays (the enhanced file once Enhance voice has run), then:
 speech lands at -16 LUFS, music sits `musicBelowVoiceDb` under it (default 8)
 and ducks under every voice (wordless voiceovers get their speech detected,
-so the music ducks under them too), short sound effects (accents) sit
-`sfxBelowVoiceDb` under it (default 4) and ambience (a sound effect that loops
-or plays 8 s or longer: rain, room tone, crowd) sits `ambienceBelowVoiceDb`
-under it (default 14), with an 80 Hz high-pass added to ambience that has none
-(`highPassAmbience=false` to skip). A track's own Gain effects (its FX rack;
-the main track's rack for clips) count as part of its level, so a sound already
-turned up or down isn't corrected twice. When the volume (max 2, +6 dB) can't
-lift a quiet audio track far enough, the rest goes onto that track's Gain
-effect (its last one, or a new one, up to +12 dB). Muted (volume 0) and silent
-sources are left alone; keyframed volumes keep their shape. One call, one undo step in the editor (the Audio
+so the music ducks under them too), sound effects sit `sfxBelowVoiceDb` under
+it (default 4). Muted (volume 0) and silent sources are left alone; keyframed
+volumes keep their shape. One call, one undo step in the editor (the Audio
 tab's Even out levels button does the same).
 
 ```bash
 # Run after Enhance voice and after adding voiceovers / music, before export
 pandastudio audio.even-out-levels --id=$ID --json
-# -> { changes: [{ target: "clip"|"audio"|"overlay", id, name,
-#      role: "voice"|"music"|"accent"|"ambience", lufs, volumeBefore,
-#      volumeAfter, changeDb, rackGainDb?, highPassHz?, shortByDb? }],
-#      skipped: [...], duckingAdded: ["audio-2"],
-#      targets: { voiceLufs, musicLufs, sfxLufs, ambienceLufs } }
+# -> { changes: [{ target: "clip"|"audio"|"overlay", id, name, lufs,
+#      volumeBefore, volumeAfter, changeDb, shortByDb? }], skipped: [...],
+#      duckingAdded: ["audio-2"], targets: { voiceLufs, musicLufs, sfxLufs } }
 # See the plan without changing anything
 pandastudio audio.even-out-levels --id=$ID --dryRun=true --json
 # Music further under the voice; leave ducking as it is
 pandastudio audio.even-out-levels --id=$ID --musicBelowVoiceDb=12 --duckMusic=false --json
-# Ambience even further back, accents a little lower, no high-pass
-pandastudio audio.even-out-levels --id=$ID --ambienceBelowVoiceDb=16 --sfxBelowVoiceDb=6 --highPassAmbience=false --json
 ```
 
-`shortByDb` on a change = still that far below the level at full volume and
-full Gain effect (clips can't take a Gain effect of their own: the main track
-shares one rack, so a quiet clip stops at volume 2, +6 dB): suggest Enhance voice on that clip, then run it
+`shortByDb` on a change = still that far below the level at full volume
+(volumes stop at 2, +6 dB): suggest Enhance voice on that clip, then run it
 again. Prefer this over setting clip volumes one by one; use per-clip volume
 below only for a deliberate exception afterwards.
 
@@ -760,6 +748,56 @@ pandastudio project.set-graphic-sound --id=$ID --overlayId=el-2 --sound=none    
 - Before adding a cue at a graphic's start, read the graphic's own sound
   (`project.read`: `soundUrl`, `soundBeats`) so it doesn't double; retune it
   with `set-graphic-sound` instead.
+- **Timed to the motion, placed in stereo (PandaStudio 2.1.101 and later).**
+  A graphic's sound is no longer started at the graphic's first frame: the
+  app measures the element's own animation and lands the sound's loudest
+  moment on it. A whoosh / swoosh (motion category) peaks on the fastest frame
+  of the entrance, a pop, click or hit on the frame it lands, a chip button on
+  its press, each beat on its beat. It also leans left or right toward where
+  the graphic sits (at most 0.6 off centre), and sounds that peak together are
+  lowered so a stack doesn't spike. Don't move a graphic's sound by hand to
+  fix sync; it already follows the motion. `--sync=start` restores the old
+  timing (the file starts with the graphic); `--pan=-0.5` (or `left`-ish
+  values, -1..1) fixes the lean, `--pan=auto` returns it to the position:
+
+```bash
+pandastudio project.set-graphic-sound --id=$ID --overlayId=el-2 --pan=-0.4      # lean left
+pandastudio project.set-graphic-sound --id=$ID --overlayId=el-2 --sync=start    # file starts with it
+```
+
+- **Timeline cues: land the peak, not the file start.** `asset.list-sounds`
+  gives each bundled sound's `peakMs` (where it is loudest). For a cue at a
+  moment, `atMs = moment - peakMs` (a negative result: `atMs: 0` plus
+  `sourceStartMs` = the shortfall). `project.add-sound-cues` cues take
+  `pan` (-1..1) too: lean a cue toward the thing on screen it marks.
+  `project.compose-soundtrack` already does all of this for its own cues.
+
+#### Your sounds (the user's own sound library)
+
+PandaStudio 2.1.101 and later. A user with their own sound effects (a
+Freesound folder, a paid pack, their recordings) adds the folder once; the
+files stay where they are. Every file is measured (where it rises and peaks,
+loudness, mono or stereo) and sorted into a category and a score role from its
+file and folder names (`Whooshes/take 3.wav` is a whoosh).
+
+```bash
+pandastudio asset.add-sound-folder --folder="/Users/me/Sounds/My Pack"   # a job: job.wait
+pandastudio asset.list-sounds --source=yours --json                      # id = absolutePath, peakMs, lufs, role
+pandastudio asset.set-sound-role --path="/Users/me/Sounds/My Pack/zap.wav" --role=hit
+pandastudio asset.rescan-sounds                                          # after adding files
+```
+
+- Use them wherever a bundled id goes: `project.set-graphic-sound
+  --sound=<absolutePath>`, a cue's `sound` in `project.add-sound-cues`
+  (`atMs = moment - peakMs`), `project.add-audio`.
+- `project.compose-soundtrack` uses them by default (`sounds: "auto"`): a
+  moment whose role the user has sounds for (whoosh, pop, hit, riser, tick,
+  bell) plays theirs, the rest the library. `sounds: "bundled"` = library
+  only. When the user says they want their own sounds, check
+  `asset.list-sounds --source=yours --summary=true` first; with none, ask for
+  the folder rather than guessing a path.
+- A sound sorted wrongly (a hit used as a whoosh): `asset.set-sound-role`.
+  `none` keeps it out of the score; `auto` returns it to the guess.
 
 #### Match the movement before choosing the sound
 
