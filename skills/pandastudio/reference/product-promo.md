@@ -108,10 +108,13 @@ cta | product ...> --format=<short | long>` searches every library at once;
 - Native elements: `kineticText` (`land`, `clones`, `roll`, `select`, `board`),
   `keyword` looks (`poster`, `billing`, `tag`, `quote`, `slide` with `whip`),
   `behind` (`glow`, `chrome`), `wordDrum` (`wheel`, `drum`, `cloud`), `slam`,
-  `endCard`, `chip` with `glowEdge` (a label in a capsule whose lit edge
-  cycles colour: a "new" badge; with `button: true, cursor: true` the
-  promo's call to action: a large button a big pointer clicks, the sound on
-  the press, 2.1.101+; never hand-build a CTA button in HTML), `ticker` (`path: "wave"` a big line riding
+  `endCard`, `chip` with `glowEdge` (a neon capsule: black plate, white label, a lit
+  pink-violet-blue rim with a soft halo, traced in; as a label it is a "new"
+  badge. The promo's call to action is `chip` with `button: true,
+  glowEdge: true, cursor: true`, `zone.w` about 45, ALONE on a dark or black
+  screen: a big neon button a pointer presses, the click sound on the press,
+  2.1.101+. Without glowEdge the button is a lit solid-colour plate with an
+  arrow, for a light scene. Never hand-build a CTA button in HTML), `ticker` (`path: "wave"` a big line riding
   a wave across; `enter: "scatter"` letters flying in as it scrolls; `rows` +
   `settle` racing rows), `lowerThird` typewriter with `lines` + `caretGlow`
   (lines typed under a glowing caret, each swept away), `diagram` look
