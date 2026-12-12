@@ -100,6 +100,10 @@ glows and tints run toward it.
 everywhere", animation: "light-sweep", sequence: "lines" }` reveals one line
 per beat under a band of light; any animation works with `sequence`.
 
+**Finding a piece for a beat**: `library.find --moment=<hook | stat | list |
+cta | product ...> --format=<short | long>` searches every library at once;
+`explain` / `scene` / `concept` beats are authored.
+
 **Type we already have** (use these before writing any HTML type):
 - Native elements: `kineticText` (`land`, `clones`, `roll`, `select`, `board`),
   `keyword` looks (`poster`, `billing`, `tag`, `quote`, `slide` with `whip`),

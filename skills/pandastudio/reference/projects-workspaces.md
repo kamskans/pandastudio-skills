@@ -239,14 +239,14 @@ moved. Full guide: [`reference/projects-and-transcription.md`](projects-and-tran
 - **Is it the right folder?** `system.get-projects-location` also returns
   `account` (the sync folder's account, e.g. the Google Drive email; every
   computer must be signed in to the same one), `placement.kind` and
-  `library.others`. `other-computers` (a Google Drive backup of another
+  the `others` list under `library`. `other-computers` (a Google Drive backup of another
   computer's folder) or `this-computer-only` (a plain folder while a sync
   app is installed, e.g. Documents that Google Drive's "Choose folders to
   sync from your computer" only BACKS UP) is the wrong folder: tell the user
   and offer `system.set-projects-location --folder=<placement.suggested>`
   (My Drive). The answer to "which folder do I add in Google Drive?" is
   none: pick Google Drive in Settings → Projects (or `--provider=googledrive`)
-  and PandaStudio uses `My Drive/PandaStudio Projects`. `library.others`
+  and PandaStudio uses `My Drive/PandaStudio Projects`. the `others` list under `library`
   lists the computers that really share the folder; empty after a while
   (`aloneForMs`) usually means the other computer uses another account or
   folder, or its sync app is paused. Two Google accounts (or a personal and a

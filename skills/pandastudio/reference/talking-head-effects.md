@@ -68,7 +68,10 @@ sees the scale before pressing Start.
 ## Beat → treatment
 
 First choice in bold; alternatives after it. "16:9" and "9:16" mark the
-format a choice suits; no mark = both.
+format a choice suits; no mark = both. For more options on a beat, or a beat
+the table lacks, `library.find --moment=<beat> --id=<project>` ranks the whole
+library for it (format from the project's aspect; `explain` / `scene` /
+`concept` come back `decision: "author"`: the section "Your own animation").
 
 | beat | what the speaker says | reach for |
 |---|---|---|

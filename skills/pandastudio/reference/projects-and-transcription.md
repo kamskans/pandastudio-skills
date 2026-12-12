@@ -584,7 +584,7 @@ Google account sees. `system.get-projects-location` checks it:
   Windows. Files On-Demand placeholders show as `inCloud`; Keep downloaded
   sets "Always keep on this device" on Windows. OneDrive names conflict
   copies `<name>-<COMPUTERNAME>`.
-- `library.others`: each computer keeps a small file in
+- `library` → `others`: each computer keeps a small file in
   `.pandastudio-library/` in the projects folder; the other computers' files
   arriving here prove the folder is shared. None after a while
   (`aloneForMs`): different account or folder on the other computer, or its

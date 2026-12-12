@@ -8,9 +8,11 @@ Read before adding motion graphics, effects, voiceover, generated B-roll, a face
   recording): for each beat, first decide what the viewer should SEE that the
   words alone don't give them. Then pick the tool that shows it best:
   - **Functional elements** (a name strap, subscribe/follow, a real number,
-    a countdown, an end card): bundled templates are the default
-    (`motion.list` → `motion.generate` → `job.wait` →
-    `project.add-motion-graphic --fromJob`).
+    a countdown, an end card): the library. `library.find --moment=<name |
+    cta | stat | outro ...> --id=<project>` ranks native elements, VFX
+    presets, title families and catalog items for the beat and the format;
+    bundled templates (`motion.list` → `motion.generate` → `job.wait` →
+    `project.add-motion-graphic --fromJob`) also fit.
   - **Explaining something** (how it works, what connects to what, a
     comparison with nuance, a visual of the actual topic): author it with
     `motion.render-html` when no template shows that specific idea. A template

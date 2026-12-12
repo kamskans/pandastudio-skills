@@ -237,6 +237,50 @@ recordings (`kind === "screen"`, or a clip with a webcam) already get
 cursor-telemetry zooms: don't add your own.** Aim for a real beat, not a
 constant push; never zoom inside a designed-segment window. Don't pre-ask.
 
+### Library or authored: decide by the beat
+
+Every graphic starts as a beat on the transcript beat map, and each beat gets
+ONE moment, read from what is said:
+
+| Moment | The beat | Source |
+|---|---|---|
+| `hook` | the opening line or punchline | library |
+| `title` | a section, chapter or topic title | library |
+| `emphasis` | one stressed word or phrase | library |
+| `stat` | a number, price, percentage, result | library |
+| `list` | named steps or items in order, a simple step flow | library |
+| `compare` | before / after, this vs that | library |
+| `quote` | a quote, testimonial, review | library |
+| `social` | comments, posts, messages, notifications | library |
+| `name` | who is speaking, a guest, a source | library |
+| `product` | an app, site, device, shortcut, AI chat | library |
+| `media` | several photos or clips together | library |
+| `reaction` | energy, humour, a feeling around the speaker | library |
+| `cta` | subscribe, follow, link, buy | library |
+| `brand` / `outro` / `transition` | a logo; the end; a section change | library |
+| `explain` | how something works: parts interacting, data moving, a mechanism | **authored** |
+| `scene` | a situation or place described ("imagine you are...") | **authored** |
+| `concept` | an idea or metaphor only this video has | **authored** |
+
+Then `library.find --moment --id` (or `--format=short|long`; `--hasPerson=false`
+for a screen recording or faceless video). `decision: "library"`: place the
+first result that can show what is said, with its `place.tool` and
+`place.args`, words from the transcript, in the edit's style; native elements
+come first because they draw in the edit's fonts and palette; catalog items
+are stock and need restyling. Author instead only when no result can show the
+beat, and say which beat and why in the plan. `decision: "author"`: write it
+with `motion.render-html` (the `custom motion graphics` contract), in the same
+palette and type as the rest of the edit; results are parts (a cursor, a device
+frame, a counter) you may mount inside your composition.
+
+A TV-presenter or explainer video is mostly `explain` / `scene` beats, so most
+of its graphics are authored; a talking-head Short is mostly `hook` /
+`emphasis` / `stat` / `list` beats, so most come from the library. The beat
+decides, not the video type: an explainer's name bar and subscribe card still
+come from the library. `motion.render-html` returns a `libraryNote` when no
+`library.find` ran in the last 30 minutes: treat it as a missed step. A recipe
+or style pack's own graphic rules win over this table.
+
 ### Which tool for which moment
 
 The pipeline makes a clean edit; these rules decide WHEN a native (2.0) tool
