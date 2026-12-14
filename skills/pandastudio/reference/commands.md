@@ -83,6 +83,7 @@ mid-flight: wait 2 s and retry once.
 | `system.set-projects-location` | `provider?` (icloud\|dropbox\|googledrive\|onedrive), `account?` (with provider: which signed-in account), `folder?` (abs), `reset?`, `move?` | Where new projects are created. Returns the info + `move: { projects, bytes }`; with `move=true` also `jobId` of the move. |
 | `system.move-projects-to-location` | `paths?`, `dryRun?` | Async job: copy each project + media into the location, verify, re-save (same id), Trash originals. Skips projects open on another computer. |
 | `system.set-copy-imported-media` | `mode` (req: auto\|always\|never) | Copy media imported from elsewhere into the project folder (auto = only in synced cloud folders). |
+| `system.set-keep-recent-downloaded` | `on` (req: bool) | Keep projects opened in the last 2 days downloaded on this computer (cloud folders; default on; skipped under 10 GB free). |
 
 ## project.*
 

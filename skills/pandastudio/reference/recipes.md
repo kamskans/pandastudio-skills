@@ -34,6 +34,20 @@ list it. Ask the app:
   landscape long-form video (`fromLongForm: true`: a fork, a landscape
   source, or `--format=short` on a 16:9 project), which wins over
   `short:camera` there.
+- **`recipe.ask-style [--id=<project>] [--recommended=<candidate id>]`**:
+  let the user choose instead (PandaStudio 2.1.102 and later). The same
+  candidates as `recipe.pick` (saved recipes first) appear in the open
+  editor as a scrollable grid of picture cards, your pick marked
+  Recommended; the user selects one and presses Use this. Use it whenever
+  the user is there to answer and named no style: read the transcript
+  first and pass your pick as `--recommended`. In PandaStudio's own chat it
+  returns at once: end your turn, and the choice arrives as the user's next
+  message ("My answer to ...: Ember Brief (style:ember-brief)"). Other
+  agents get a `jobId`: tell the user to pick in PandaStudio, then
+  `job.wait` it for `{ chosen: { id, title } }` (`chosen: null` when they
+  closed it: use your pick). `--ids` limits and orders the cards. Fails with
+  `no_editor` when no editor window is open, and `nothing_to_choose` when
+  one or no style fits. Never in unattended runs (routines, schedules).
 - **`recipe.list [--format=short|long]`**: every recipe (the user's saved ones
   first), with `description` and `pickWhen`, when the user asks what styles
   exist.

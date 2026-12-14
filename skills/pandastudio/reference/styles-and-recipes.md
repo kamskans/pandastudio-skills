@@ -20,8 +20,9 @@ Seamline, Night Marquee, Gilded, Velvet Studio and Poster Era in beta;
 Velvet Studio and Poster Era need PandaStudio 2.1.101 and later), plus native packs such as `hype`. Other packs have their
 own `aspect` (9:16, 16:9 or 1:1) and `footage` (camera, screen,
 camera+screen, podcast, none): choose one that fits the project.
-`recipe.pick` lists the packs that fit (`kind: "style-pack"`, Editorial Proof
-the default for a camera Short, Lesson the default for a long 16:9 video of
+`recipe.pick` lists the packs that fit (`kind: "style-pack"`; for a camera
+Short only the Shorts packs, after the user's own saved recipes, the first
+saved recipe the default, else Editorial Proof; Lesson the default for a long 16:9 video of
 one person to camera) and drops the recipes they retire (`replaces`). A
 named recipe or creator style wins. For a long video to camera, keep Lesson
 unless the user asks for another look or the video clearly is one (a
@@ -265,6 +266,12 @@ memory, wins. Otherwise, for any "edit my video" / "make this a Short" /
    can show, a result with numbers. `defaultId` when none clearly fits: never
    swap it for a plain captions-and-zooms edit. The user's own saved recipes
    come first in `candidates`; prefer them when they fit.
+   **The user is there and named no style?** Let them choose:
+   `recipe.ask-style --id=$P --recommended=<your pick>` shows the candidates
+   as a picker with preview pictures in the editor; wait for the choice
+   (next chat message in PandaStudio's chat, `job.wait` elsewhere) and run
+   that id. Pick yourself only in unattended runs or when it fails
+   (`no_editor`).
    **Effects asked for** ("with effects", "make it engaging", "use the
    effects library", "like a YouTuber"): `talking-head-effects` (16:9, camera
    or a screen recording with the camera) or `talking-head-effects-short`

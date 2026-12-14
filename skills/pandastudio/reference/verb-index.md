@@ -13,7 +13,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   set-narration-engine, download-kokoro-model, is-kokoro-model-downloaded,
   preview-proxy-status, get-preview-proxy-mode, set-preview-proxy-mode,
   get-projects-location, set-projects-location, move-projects-to-location,
-  set-copy-imported-media
+  set-copy-imported-media, set-keep-recent-downloaded
   (projects-and-transcription.md, media-generation.md)
 - **skill** — read
 - **sketch** — starters, character, list, options, script, render, say (sketches.md)

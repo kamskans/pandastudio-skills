@@ -595,6 +595,16 @@ Google account sees. `system.get-projects-location` checks it:
 synced cloud folder; `always` / `never`. App-generated media always goes with
 the project.
 
+**Recent projects stay downloaded** (`system.set-keep-recent-downloaded`, on
+by default, 2.1.102+): a project in a synced cloud folder that was opened in
+the last 2 days stays on this computer like `project.keep-downloaded`, then
+goes back to the sync app's streaming. `project.sync-status` shows it as
+`keptRecently`. Skipped while the disk has under 10 GB free: with too little
+space the sync app takes files back as soon as they arrive. A download
+before opening keeps asking for files the sync app took back and reports
+`lowDiskFreeBytes` when that is why it can't finish: tell the user to free
+up space rather than waiting.
+
 **Packages** carry one project to a computer without a shared folder:
 `project.package --format=zip` (default destination ~/Desktop) → email /
 AirDrop / USB → `project.import-package --source=<zip>` → `project.open`.
