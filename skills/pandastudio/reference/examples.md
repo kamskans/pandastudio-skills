@@ -371,11 +371,8 @@ for s in 1 2 3; do
   J=$(pandastudio motion.render-html --htmlPath=/tmp/scene$s.html --durationMs=4000 --json | jq -r '.data.jobId')
   P=$(pandastudio job.wait --id="$J" --timeoutMs=600000 --json | jq -r '.data.job.result.outputPath')
   PATHS+=("$P")
-done
-
-# STEP 3: Add each scene as its OWN clip, in order (the default — keeps them
-# individually editable in the timeline).
-for P in "${PATHS[@]}"; do
+  # STEP 3 (same loop): add the scene as its OWN clip the moment it is rendered,
+  # so the user watches the timeline fill in (and each stays editable).
   pandastudio project.add-clip --id=$ID --media="$P" --json
 done
 
@@ -450,7 +447,9 @@ than 40, it will feel frenetic — that's fine for Shorts, wrong for a 16:9 prom
 Each row authors as its own HTML composition. Every composition starts
 from the canonical shell in `reference/motion-philosophy.md` §7 (grid
 + vignette + grain + chrome-gradient heading styles + Law #11 anchor).
-Render each scene one at a time (renders are mutexed — serial), then concat the sequence.
+Render each scene one at a time (renders are serialized) and add each to the
+timeline (`project.add-clip`) as soon as its render finishes, so the user
+watches the video fill in. Concat only when the user wants one flat file.
 
 **PandaStudio limitation — honest note:** the editor does NOT render 3D
 perspective tilts on screen-recording clips. The Teamble reference achieves
@@ -488,7 +487,7 @@ and build from the canonical shell in §7. Every scene inherits the grid
 Law #11 timeline anchor. Author each scene's HTML as its own file
 (`/tmp/scene-hook.html`, `/tmp/scene-brand.html`, etc.), render them
 **one at a time** (renders are serialized — a concurrent call returns
-RENDER_BUSY), then concat.
+RENDER_BUSY), adding each one to the timeline as soon as it is rendered.
 
 ```bash
 # ── Setup ─────────────────────────────────────────────────────────
@@ -1005,6 +1004,8 @@ work.**
 
 **Default: add each scene as its OWN clip** (`project.add-clip` per scene, in
 order) so the user can preview/trim/reorder/re-render each one in the editor.
+Add each one **as soon as its render finishes**, not all at the end: the user
+watches the timeline fill in.
 Render every scene **sequentially** (renders are serialized by a mutex —
 only one motion.render-html runs at a time; always call job.wait between
 renders before firing the next, or the second returns RENDER_BUSY).
@@ -1039,8 +1040,8 @@ CTA_JOB=$(pandastudio motion.render-html \
   --outputName=scene-cta --json | jq -r '.data.jobId')
 CTA_PATH=$(pandastudio job.wait --id="$CTA_JOB" --json | jq -r '.data.job.result.outputPath')
 
-# 2. Merge into ONE MP4 — then add that single file to the project.
-#    Never add individual scene files as separate project.add-clip calls.
+# 2. ONE-FILE CASE ONLY: merge into one MP4, then add that single file.
+#    (The default is the opposite: add each scene as it finishes, above.)
 FINAL=$(pandastudio motion.concat \
   --clips="[\"$INTRO_PATH\",\"$PRODUCT_PATH\",\"$CTA_PATH\"]" \
   --outputName=final-promo \

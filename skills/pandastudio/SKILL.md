@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.440.0 -->
+<!-- version: 3.441.0 -->
 
 # PandaStudio
 
@@ -161,6 +161,12 @@ their peak on the graphic's own motion and lean toward where it sits
 audio-color-music.md "Graphics own their sounds". The user's own sound
 folders ("Your sounds": asset.add-sound-folder, list-sounds source=yours) are
 used like bundled ones and by compose-soundtrack by default (2.1.101+).
+
+**Show the video as it builds.** A video made of scenes you render one by one
+(motion.render-html, render-film, render-scene) gets each scene onto the
+timeline (`project.add-clip`, in order) as soon as its render finishes, not
+after the last one: the user watches it fill in and can stop you early. Never
+hold 28 finished scenes back to place them "in one go".
 
 Plans, the default pipeline in detail, "Which tool for which moment", MUST ASK and DO BY DEFAULT: [`reference/editorial-decisions.md`](reference/editorial-decisions.md). Read it before a multi-step edit.
 

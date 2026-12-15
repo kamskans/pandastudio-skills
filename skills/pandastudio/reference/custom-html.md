@@ -229,7 +229,8 @@ pandastudio job.wait --id="$CHK" --json   # findings[], summary, sheetPath (red 
 # Add by jobId — never hand-build the output path (truncates at the space in
 # "Application Support" and silently fails).
 pandastudio project.add-motion-graphic --id=$ID --fromJob="$JOB" --durationMs=4000
-# Multiple scenes → motion.concat the rendered MP4s into one before adding.
+# Multiple scenes → add each one as soon as it is rendered (its own clip, in
+# order); motion.concat into one file only when the user wants one flat MP4.
 ```
 
 **References.** Authoring is **brand-driven** as of v1.32 — the editor-context
