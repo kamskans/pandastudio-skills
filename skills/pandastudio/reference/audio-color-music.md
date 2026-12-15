@@ -106,6 +106,12 @@ effect (its last one, or a new one, up to +12 dB). Muted (volume 0) and silent
 sources are left alone; keyframed volumes keep their shape. One call, one undo step in the editor (the Audio
 tab's Even out levels button does the same).
 
+Sound effects of any length get a real level, including clicks and hits
+under 0.4 s (2.1.104 and later; before that they read as silent and were
+skipped). `peakMs` and `lufs` from `asset.list-sounds` are for timing and
+choosing a sound, not for levelling: after placing sounds, run
+`audio.even-out-levels`. Never `audio.normalize` a sound effect or music.
+
 ```bash
 # Run after Enhance voice and after adding voiceovers / music, before export
 pandastudio audio.even-out-levels --id=$ID --json

@@ -346,6 +346,12 @@ planned. Home > Podcasts lists the upcoming ones.
   `--streamTitle` (the YouTube title when it should differ from the episode
   title; empty = follow it). `--draftRundown` has the producer draft the run
   of show from topic, notes and guests; the studio picks it up.
+- `--guestBrief="…"` (max 1200 chars) is a note GUESTS read: their join page
+  shows it under the episode title, and again while they wait backstage.
+  `--notes` stay private to the host. A show's `--guestBrief`
+  (`show.create` / `show.update`) is the note each new episode starts with.
+  Empty clears. Use it for "join 10 minutes early, headphones on, we start
+  with your book"; never put the run of show's private notes in it.
 - `podcast.list-upcoming` (soonest first, undated last, with `displayStatus`
   scheduled / prepared / live and `missed`); `podcast.get-episode
   --sessionCode` for one, with `joinLink` / `callInLink`.

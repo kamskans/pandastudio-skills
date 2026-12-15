@@ -204,10 +204,20 @@ JOB=$(pandastudio motion.render-html --htmlPath=/tmp/scene.html --json | jq -r '
 pandastudio job.wait --id="$JOB" --json
 # The result's qa.findings (an automatic motion.check on a 0.2 s grid) list text
 # cut by the frame edge, text over text or over a card's edge, text clipped by its
-# own box, empty stretches and long still holds, each with a time range, boxes and
-# a fix. Fix the high/medium ones, then check again without rendering:
+# own box, empty stretches and long still holds, pictures that failed to load
+# (broken-image) and web-font text or icon glyphs that never loaded (missing-font),
+# each with a time range, boxes and a fix. qa.status is complete, partial or
+# not-run (2.1.104+); when it isn't complete, qa.note says why and EMPTY findings
+# prove nothing: run motion.check yourself. summary.loadMs / coveredMs say how
+# long loading took and how much of the clip was checked. A failed check never
+# fails the render. Fix the high/medium ones, then check again without rendering:
 CHK=$(pandastudio motion.check --htmlPath=/tmp/scene.html --sheet=true --json | jq -r '.data.jobId')
 pandastudio job.wait --id="$CHK" --json   # findings[], summary, sheetPath (red boxes)
+# Pictures and fonts (2.1.104+): any existing file named by an absolute path or
+# file:// URL anywhere in the HTML, scripts included (img.src set from JS), is
+# copied next to the page; SVGs without xmlns get one. Remote stylesheets (an icon
+# font's CSS on a CDN) are inlined whole with their fonts; one that can't be
+# fetched comes back in warnings.
 # Meant to bleed off the edge / overlap? data-bleed, data-layout-allow-overflow,
 # data-layout-allow-overlap on the element. --still=true: no static-hold findings.
 

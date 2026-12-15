@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.439.0 -->
+<!-- version: 3.440.0 -->
 
 # PandaStudio
 
@@ -107,7 +107,9 @@ the export come last.
    it is still running (it usually isn't by now); then, when the edit has
    more than one source of sound (several clips, voiceovers, music, sound
    effects), `audio.even-out-levels` once: it balances them all and ducks the
-   music under every voice; `preview.show`; export only
+   music under every voice. Any sound effect means this verb, even one sound
+   with music: never even out sound effects by peak or by hand, and a saved
+   memory asking to level SFX means this verb. Then `preview.show`; export only
    after the user has seen it (`export.start` waits for a running Enhance
    voice on its own).
 
