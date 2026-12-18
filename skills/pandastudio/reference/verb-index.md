@@ -35,7 +35,8 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   media-status, relink, sync-status, download-cloud-files, keep-downloaded,
   resolve-conflict, package, import-package, create-sample,
   clear-edits
-- **project**, clips and layout — add-clip, move-clip, split-clip, remove-clip,
+- **project**, clips and layout — add-clip, add-teaser, copy-range, move-range,
+  delete-range, move-clip, split-clip, remove-clip,
   set-clip-duration, set-clip-kind, set-clip-webcam, set-clip-layout,
   set-clip-style, set-aspect-ratio, set-crop, set-screen-transform,
   set-backdrop, set-style, set-wallpaper, set-focal-point, auto-reframe,

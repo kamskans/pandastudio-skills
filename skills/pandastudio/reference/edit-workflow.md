@@ -565,6 +565,30 @@ per-project defaults with `project.set-export-settings` (`--quality`,
 `--normalizeLoudness`, `--frameRate=auto|source|<rate>`). Loudness detail:
 audio-color-music.md.
 
+**One part of the video, with its own intro and outro** ("export each
+section separately", "cut this part out as its own video with my intro"):
+`export.start --rangeStartMs --rangeEndMs [--introPath] [--outroPath]` per
+part (edited ms; the intro / outro is a video or a still held 3 s, filling the
+frame). `--withBookends=true` uses the intro / outro the user picked in the
+editor's Export this part. Run one export per part; don't split the project.
+
+**A "coming up" teaser** (a strong soundbite from later shown first):
+`project.add-teaser --fromWordId --toWordId` (or edited ms). It copies the
+stretch to the start with a glowing "Coming up" chip (`--label` to change, `""`
+for none); the full video plays after it. Pick a line that makes sense on its
+own, 3 to 15 s.
+
+**Copy, move or remove a stretch** ("copy minute 2 to 3 to the end", "move
+this story before the intro", "cut out 4:10 to 5:02"; the editor's In / Out
+marks with Copy, Cut, Paste and Delete): `project.copy-range --editedStartMs
+--editedEndMs [--atMs]` (default: duplicate right after it),
+`project.move-range ... --atMs` (atMs on the timeline before the move) and
+`project.delete-range ...` (one cut; everything after closes up). Words work
+too: `--fromWordId --toWordId`. The stretch's cuts, speeds and the layers wholly
+inside it (zooms, graphics, overlays, sounds) travel with it; captions follow
+the transcript. Removing single words or retakes stays
+`transcript.delete-words`. PandaStudio 2.1.106 and later.
+
 Handing the edit to another editor ("open this in Premiere", "send me the
 project for Resolve", "editable timeline", "XML / EDL"): `export.timeline
 --id [--outputPath]` writes an FCP 7 XML on the original files plus an .srt,
