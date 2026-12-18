@@ -116,6 +116,17 @@ back to the brand default); `zone` / `layer` / `sound` / `zIndex` `null` reset.
 --regionType=motion-element` and `project.duplicate-region
 --regionType=motion-element` work too.
 
+Saved graphics ("My graphics"): a graphic the user reuses across videos (a
+show ticker, a branded lower third, a subscribe card) is saved once with
+`graphics.save --id=$ID --regionType=motion-element --regionId=el-3
+--name="Show ticker"` and added to any project with `project.add-graphic
+--id=$ID --graphic="Show ticker" [--atMs=12000]`. It keeps every setting and
+its text; change the text after with `project.update-motion-element`. One
+that ran the whole video when saved covers the whole video when added. When
+the user mentions "my ticker" / "our usual lower third", check
+`graphics.list` before building one from scratch. `graphics.rename` and
+`graphics.remove` tidy the library.
+
 Errors name the field and what it accepts, e.g. `element 1: endCard content is
 { lines: [string, string] }: lines must be exactly two strings`.
 

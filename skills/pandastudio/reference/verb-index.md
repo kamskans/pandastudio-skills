@@ -15,6 +15,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   get-projects-location, set-projects-location, move-projects-to-location,
   set-copy-imported-media, set-keep-recent-downloaded
   (projects-and-transcription.md, media-generation.md)
+- **graphics** — save, list, rename, remove; add one with project.add-graphic (motion-elements.md)
 - **skill** — read
 - **sketch** — starters, character, list, options, script, render, say (sketches.md)
 - **workspace** — list, current, switch, create, rename, delete, contents,
@@ -55,7 +56,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   add-mute-region, remove-mute-region, add-original-voice, remove-original-voice,
   add-bleep, update-bleep, remove-bleep,
   update-region, remove-region, clear-regions,
-  duplicate-region, set-region-sound, set-graphic-sound, update-motion-graphic,
+  duplicate-region, add-graphic, set-region-sound, set-graphic-sound, update-motion-graphic,
   set-overlay-crop, set-overlay-flip, set-overlay-backdrop-blur, set-overlay-chroma-key, remove-overlay-background,
   set-clip-chroma-key (visual-edits.md, fx-transitions.md, motion-templates.md)
 - **project**, native motion and looks (2.0) — add-motion, set-keyframes,
