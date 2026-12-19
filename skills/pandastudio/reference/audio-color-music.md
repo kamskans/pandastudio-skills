@@ -324,7 +324,9 @@ overlay, unmuted with `project.update-region --regionType=overlay --regionId=<id
 automation with `--target=overlay --regionId=<mediaOverlayRegions id>`:
 volume keyframes (ms from the overlay start) and
 `project.set-audio-ducking --target=overlay --regionId=...` to sit it under
-the narration. Mute regions still silence it.
+the narration. Mute regions do NOT silence it: they mute only the main track
+(the recording), so mute the mic under a demo clip and the clip keeps its own
+sound. To silence the overlay too, set `--muted=true` or a volume keyframe.
 
 Fields: `timeMs` (required), `volume` (required, 0-2), `easing` (linear | hold
 | ease-in | ease-out | ease-in-out | back | elastic | bezier |
