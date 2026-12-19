@@ -65,7 +65,8 @@ connectors), so every request stays small. The rest come in groups: call
 call where you can (`{ "groups": ["styles", "captions", "audio", "export"] }`
 for a full edit in a style). Groups: graphics, elements (native motion
 elements, annotations), captions, styles, framing, look, audio, media, clips,
-transcript_extra, export, podcast, recording, ideas, reference, library, vfx.
+transcript_extra, export, podcast, recording, ideas, reference, library, vfx,
+story.
 `tools_load` with no groups lists every group's tools. Calling a grouped verb
 through `pandastudio_call` loads its group too. If your client doesn't refresh
 its tool list, `tools_load` returns the schemas: call those through

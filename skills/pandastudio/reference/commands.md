@@ -321,6 +321,25 @@ Project-agnostic media generation. `media.generate-image` runs GPT Image 2.6 on 
 | `vfx.lock-camera` | `clipId`, `person`, `point`, `atMs`, `mode` (`steady` \| `locked`), `strength` (0..1), `zoom` (1..3), `off` | ASYNC. Keep a person in frame: the clip's framing follows their body (a reframe track; replaces auto-reframe). `off` removes it. |
 | `vfx.set-look` | `layerId` (required), `layerType`, `matchColour`, `motionBlur` (`auto` \| `off` \| 1..360), `grain` (0..1), `look` (null clears) | Blend a layer into the shot. |
 
+## cast.* / story.* (stories with your Cast: reference/graphics-and-media.md "Stories with your Cast", 2.1.107+)
+
+| Command | Args | What it does |
+|---|---|---|
+| `cast.list` | none | The workspace Cast: `[{ id, kind (person \| place \| product \| look), name, description?, images, voice?, consent? }]`. |
+| `cast.create` | `name`, `images` (required), `kind`, `description`, `voicePath`, `voiceStartMs`, `voiceDurationMs`, `consent` (`self` \| `permission`, required for a person) | Add a cast member from pictures (+ a voice sample cut from any audio or video). |
+| `cast.from-video` | `name`, `consent` (required), `videoPath` \| (`id`/`path` + `clipId`), `description` | ASYNC. A person from a recording: four face close-ups + a full frame, and their cleanest ~12 s of speech as the voice. Result `{ member, voice, faceMoments }`. |
+| `cast.update` | `castId` (id or name), `name`, `description`, `addImages`, `removeImages`, `voicePath` (+ start / duration), `voice: "none"`, `consent` | Change a cast member. |
+| `cast.remove` | `castId` | Remove from the library (stories keep their copy). |
+| `story.get` | `id` \| `path` | Scenes, cast, shots (lines, status, takes with word checks, clip) and `estimatedCostUsd`. |
+| `story.add-shots` | `shots` (required: `[{ scene, cast, lines: [{ speaker, text }], action, camera, cameraMove, durationSec 4-30, join cut \| continue, notes }]`), `atIndex`, `expectedRevision` | Write shots; each shows as a Planned block on the timeline. Nothing is generated. Returns `shotIds`, `estimatedCostUsd`. |
+| `story.update-shot` | `shotId` (required), `shot` (fields to change), `toIndex` | Change or move a shot (its clip moves too). A made shot keeps its take until `story.new-take`. |
+| `story.remove-shots` | `shotIds` (required), `keepClips` | Remove shots and (unless `keepClips`) their clips. |
+| `story.estimate` | `shotIds` (default: shots without a take) | Cost on the user's Meta AI account ($0.08/s) and problems per shot; `connected`. Free. |
+| `story.generate` | `shotIds` (default: shots without a take), `budgetUsd`, `autoRetake` (default true) | ASYNC, PAID: make the shots with Muse Video; each take is levelled, word-checked (one auto retake) and placed on the timeline as it finishes. Result `{ shots: [{ shotId, ok, takeId, clipId, durationMs, costUsd, check, retried?, error?, code? }], costUsd }`. `META_NOT_CONNECTED` when no key. |
+| `story.new-take` | `shotId` (required), `budgetUsd`, `autoRetake` | ASYNC, PAID: another take; swaps the clip's video in place. |
+| `story.fix-line` | `shotId`, `lines` (required) | ASYNC, PAID: new lines for one shot and a new take of it. |
+| `story.select-take` | `shotId`, `takeId` (required) | Play an earlier take. Free. |
+
 ## sketch.* (2D cartoon sketches: reference/sketches.md)
 
 | Command | Args | What it does |

@@ -507,6 +507,27 @@ soft glow. Errors: `no_people`, `person_not_seen` (nobody at that moment: pick
 another atMs), `person_not_found`. Details:
 [`reference/vfx.md`](vfx.md).
 
+## Stories with your Cast (`cast.*` / `story.*`, PandaStudio 2.1.107+)
+
+Generated video of real people: the user (or someone who agreed to it) says new lines in their own voice, with their own face, in any setting. It's the tool for a talking-head video the user didn't film, a short drama or sketch with several characters, an ad with the user as the presenter, a birthday surprise starring a friend, and a "fix this line" in a generated video. It runs on Muse Video with the user's OWN Meta AI key (Settings > Connectors > Meta AI, $0.08 per second of video). For B-roll with nobody recognisable in it, `media.generate-video` is still the tool.
+
+**The Cast** (`cast.list`, per workspace) holds each person as a few pictures plus a 6-20 s voice sample, and places, products and looks as pictures. Add the user from any recording where they talk to the camera: `cast.from-video { name, videoPath | (id + clipId), consent }` picks four face close-ups and their cleanest stretch of speech. From photos: `cast.create { name, kind, images, voicePath?, consent }`.
+- **Consent is the user's word, never your guess.** A person needs `consent: "self"` (it's the user) or `"permission"` (they have that person's permission). Ask with one question; don't add anyone famous or anyone the user can't vouch for.
+- A person with no voice sample still works, but Muse invents the voice: say so.
+- `cast.update` adds or drops pictures, swaps the voice sample or renames; `cast.remove` takes someone out of the library (projects that used them keep their copy).
+
+**The story** lives in the project (`editor.story`): scenes and shots, in order. Write all of it first with `story.add-shots`: each shot shows at once as a Planned block on the timeline at its length, so the user sees the shape before anything is paid for. A shot:
+- `cast`: who and what is in it (names from the Cast; the place and a product can be cast members too);
+- `lines`: `[{ speaker, text }]`, exactly what is said, in order. About 2.5 words a second: an 8 s shot holds about 20 words. Long speeches go over several shots;
+- `action`: what happens, in plain words (where they are, what they do, how they feel); `camera` (wide, medium, close, extreme-close, over-shoulder, side, top-down) and `cameraMove`;
+- `durationSec` 4-30 (default 8); `join`: `cut` (a new angle, the default) or `continue` (the same shot carries on from the last frame of the shot before; use it for one unbroken moment, not across a whole video).
+
+Write like an editor, not a prompt engineer: vary the camera between shots (wide to set the scene, close for the line that matters, over-shoulder for a conversation), keep one idea per shot, end on a reaction. A 60 s video is about 6-8 shots.
+
+**Making it costs money.** `story.estimate` gives the total and any shot that can't be made yet (a missing cast member, no consent). Tell the user the total in one line and wait for their yes (in PandaStudio's chat: `chat.ask`); then `story.generate` (async, `job.wait` with timeoutMs 1800000). Shots are made a few at a time; each finished take is levelled, transcribed and checked against its lines, made once more if it missed words, and drops onto the timeline replacing its Planned block. Pass `budgetUsd` when the user gave a limit. Never re-run a failed shot without telling the user; `code: META_NOT_CONNECTED` means they need to connect Meta AI (never ask for a key in chat).
+
+**After it's made** it's an ordinary edit: captions, music, titles and transitions go on top as usual. To change one line: `story.fix-line { shotId, lines }` remakes only that shot and swaps the clip's video in place, so everything laid over it stays. `story.new-take` remakes a shot as written; `story.select-take` switches back to an earlier take; `story.update-shot` / `story.remove-shots` edit the plan, and `story.get` reads it back (status, takes, word checks, cost of what is left). The user does the same from the editor's Story panel and from a generated clip's right-click (Edit shot, New take).
+
 ## Connectors (Higgsfield, fal, HeyGen, ElevenLabs, Fish Audio, Replicate, your own)
 
 Hosted MCP services the user signs in to in Settings → Connectors, billed to

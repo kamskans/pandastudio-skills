@@ -94,6 +94,10 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
 - **media** — import, generate-image, remove-background, image-to-video, generate-narration,
   compose-soundtrack (soundtrack.md), generate-music, generate-sound-effect,
   generate-presenter, generate-video (media-generation.md)
+- **cast** — list, create, from-video, update, remove; **story** — get,
+  add-shots, update-shot, remove-shots, estimate, generate, new-take, fix-line,
+  select-take (generated video of real people: graphics-and-media.md "Stories
+  with your Cast", 2.1.107+)
 - **asset** — list-music, list-sounds, list-fx, list-luts, list-transitions,
   list-emoji, list-fonts, import-font, resolve
 - **clips** — make, list, get, export, retry, set-caption, delete (long video → clips)
