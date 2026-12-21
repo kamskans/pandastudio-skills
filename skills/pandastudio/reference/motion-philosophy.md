@@ -653,10 +653,13 @@ you never ship them and never spend tokens checking for them:
   __timelines registration, ms-vs-s duration confusion, shadow/blur
   radii > 500px). Fix exactly what the error names.
 - **Post-render static gate** — a clip frozen for >=90% of its duration
-  with less than ~0.15s of real motion fails with STATIC_RENDER instead of
-  returning (a short entrance followed by a long hold passes). A frozen render can no
-  longer masquerade as success; if you see STATIC_RENDER, the animation
-  never ran (gsap load, registration id, or selectors matching nothing).
+  with less than ~0.15s of real motion and no cut fails with STATIC_RENDER
+  instead of returning (a short entrance followed by a long hold passes; a
+  mask that shows and hides boxes with tl.set passes). The app then loads
+  the page again and says WHY: the exact script error it threw, GSAP not
+  loaded, no timeline registered, or the selectors that matched nothing.
+  Fix exactly that. A composition whose timeline animates nothing (a hold
+  card, a mask) is kept as a still with a warning: pass still: true for those.
 
 What the gates CANNOT judge is design: depiction (is the feature shown
 or merely headlined?), variety (are adjacent scenes distinct?), brand

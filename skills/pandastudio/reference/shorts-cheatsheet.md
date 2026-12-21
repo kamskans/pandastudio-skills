@@ -60,10 +60,12 @@ The renderer GATES your output (app >= 1.60): a pre-render lint rejects
 contract violations (unpaused timeline, repeat:-1, missing
 registration, shadow/blur radii > 500px), and a post-render check fails
 any clip that is frozen for >=90% of its duration with less than ~0.15s of
-real motion, with STATIC_RENDER (a 0.4s entrance + long hold passes).
-If you get STATIC_RENDER: your animation never ran — check the gsap
-load, the registration id, and that tween selectors match real elements.
-Fix and re-render; never place a clip that failed the gate.
+real motion, with STATIC_RENDER (a 0.4s entrance + long hold passes, and
+so do one-frame cuts). The error names the cause it found on the page: the
+script error that stopped your timeline, GSAP not loaded, no registered
+timeline, or the selectors that matched nothing. Fix that and re-render;
+never place a clip that failed the gate. A graphic that is meant to hold
+still renders with still: true.
 
 ```html
 <div id="comp" data-composition-id="comp" data-width="1080" data-height="1920"
