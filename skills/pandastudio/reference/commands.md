@@ -76,7 +76,7 @@ mid-flight: wait 2 s and retry once.
 | `system.status` | — | App version + license block + `mediaEngine` (`ready`, `installing`, `lastError`, `fix`). Always run this first. |
 | `system.install-media-engine` | — | Install / repair FFmpeg (~80 MB, verified by running it); joins an install in flight. Async `{ jobId }` → `job.wait` → `{ ready, version, path }`; already working → `{ ready: true }` at once. Run it on `mediaEngine.ready: false` or a `MEDIA_ENGINE_UNAVAILABLE` failure, then retry. |
 | `system.list` | — | List every available `verb.noun` with summaries. Same as `pandastudio commands`. |
-| `skill.read` | `section` (id or title words), `file` (`shorts`, `reference/shorts.md`, `SKILL.md`) | This skill, in pieces, for agents that can't install skills (MCP-only clients: `skill_read`). No args: version, opening, section outline with sizes, reference docs. Works without a license. |
+| `skill.read` | `skill` (one of the user's own, see `skill.list`), `section` (id or title words), `file` (`shorts`, `reference/shorts.md`, `SKILL.md`) | This skill, in pieces, for agents that can't install skills (MCP-only clients: `skill_read`). No args: version, opening, section outline with sizes, reference docs. Works without a license. |
 | `system.ping` | — | `{ pong: true }`. Heartbeat. |
 | `system.echo` | `payload` (any) | Echo for transport debugging. |
 | `system.get-projects-location` | — | `{ location, isDefault, defaultLocation, provider, account, placement {kind, suggested}, library {others, aloneForMs}, projectsHere, cloudFolders (each with account + accounts), roots, copyImportedMedia, elsewhere, machine }`. placement.kind other-computers / this-computer-only = wrong folder: offer `suggested`. |
@@ -343,6 +343,17 @@ Project-agnostic media generation. `media.generate-image` runs GPT Image 2.6 on 
 | `story.new-take` | `shotId` (required), `budgetUsd`, `autoRetake` | ASYNC, PAID: another take; swaps the clip's video in place. |
 | `story.fix-line` | `shotId`, `lines` (required) | ASYNC, PAID: new lines for one shot and a new take of it. |
 | `story.select-take` | `shotId`, `takeId` (required) | Play an earlier take. Free. |
+
+## drawing.* (drawn stories: reference/drawn-stories.md, PandaStudio 2.1.109+)
+
+| Command | Args | What it does |
+|---|---|---|
+| `drawing.start` | `scenes` (req: `[{ say }]`, one per shot, max 120), `title`, `projectId` (default: a new project), `aspectRatio` (16:9 \| 9:16 \| 1:1 \| 4:5), `from` (an earlier drawingId: its cast and unchanged shots), `audioPath`, `model`, `voice`, `language`, `voiceStyle`, `speed`, `pronunciations` | ASYNC `{ jobId }`: voices the script as one take and times every word. Result `{ drawingId, projectId, shots: [{ shot, seconds, say, words }], warnings? }`. |
+| `drawing.save` | `drawingId`, `part` (req: cast \| shot-N), `code` or `edits` (`[{ old, new }]`), `projectId` | Saves the code and runs it from start to end: `{ ok, error?, checked, problems: [{ shot, error?, issues? }] }`. Saving the cast checks every shot written. |
+| `drawing.draw` | `drawingId` (req), `shots` (req: `[{ shot, draw }]` for new shots, `[{ shot, change }]` for written ones), `projectId` | ASYNC: the shots are drawn at the same time by the user's connected AI from the saved cast and your direction. Result `{ drawnBy, drawn, problems, sheetPath, frames }` (`sheets` for more than 8 shots); `no_connected_ai` when there is none. |
+| `drawing.look` | `drawingId` (req), `shot`, `fromMs`, `toMs`, `frames` (max 16), `projectId` | One picture with frames of a shot, a moment or every shot: `{ sheetPath, frames, bare?, problems }`. |
+| `drawing.render` | `drawingId` (req), `shots` (`[2, 5]`), `projectId` | ASYNC: renders the shots and places the story with its narration; later only what changed, swapped in place. Result `{ projectId, rendered, placed, warnings?, problems? }`. |
+| `drawing.get` | `drawingId`, `part`, `projectId` | The story's shots and state, one part's code, or (no `drawingId`) every drawn story here. |
 
 ## sketch.* (2D cartoon sketches: reference/sketches.md)
 
@@ -884,4 +895,8 @@ Returns `{ path, pinned: [{id, row, lane}], timelineLanes: {media, audio}, revis
 | `memory.replace` | `entryId` (req), `note` (req), `kind` | Rewrite one entry by id (correct, or merge to stay under budget). |
 | `memory.suggest` | `note` (req), `reason`, `kind` | In-app only: a "Remember this?" card for a preference you noticed. |
 | `memory.list` | `kind` | Both lists with ids and budget use (already in your context). |
+| `skill.list` | — | The user's own skills in this workspace (Settings > Your skills): id, name, description, on, files, leftOut. |
+| `skill.add` | `path` (.md, .zip, .skill or a folder) or `text`, `name` | Add a skill for every connected AI. Asks the user on a card that shows its text. Text only: scripts are left out. The same name replaces. |
+| `skill.update` | `skill` (req, id or name), `on` (req) | Switch one on or off. |
+| `skill.remove` | `skill` (req) | Delete one. Asks the user on a confirm card. |
 | `memory.forget` | `query` (req, id or text), `kind` | Remove outdated entries. Asks the user on a confirm card. |

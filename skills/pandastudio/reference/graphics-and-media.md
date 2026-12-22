@@ -1,6 +1,6 @@
 # Motion graphics, effects, narration, B-roll generation, faceless videos, sketches, VFX, connectors
 
-Read before adding motion graphics, effects, voiceover, generated B-roll, a faceless video, a cartoon sketch, VFX or a connector's output.
+Read before adding motion graphics, effects, voiceover, generated B-roll, a faceless video, a drawn animated story, a cartoon sketch, VFX or a connector's output.
 
 ## Motion graphics: design the moment first, then pick the tool
 
@@ -416,6 +416,25 @@ it in place (same clip id, length, motion and crop; still for still, video for
 video). Never `project.remove-clip` + a new clip: removing a clip drops the
 narration and sounds anchored to it, and the new clip lands at the end.
 
+## Drawn stories — an animated film you draw yourself (`drawing.*`, PandaStudio 2.1.109+)
+
+"An animated story / documentary about X", "like those illustrated history
+channels", a fable or a nature tale with no footage = **you draw it, in code,
+for this story**: characters that move and act on the narrator's words,
+places, light, real maps. No picture or video model and nothing to pay for;
+nothing premade. Long or Short.
+
+**Read [`drawn-stories.md`](drawn-stories.md) first** (the helpers and what
+goes wrong), then: `drawing.start` (script → one voice take, every word timed)
+→ `drawing.save` the `cast` → `drawing.draw` (all shots at the same time, from
+your direction) → one look, one round of changes → `drawing.render` (shots and narration land in the project) → the
+`drawn-long` / `drawn-short` style for title, captions and score.
+
+It needs a strong model: on a small or fast one, tell the user before you
+start. Over 2 minutes long: agree the length and show the first shots first.
+Not this: still pictures with slow zooms (`project.add-narrated-scenes`, much
+faster for a 10 minute video), cartoon people who talk (`sketch.*`).
+
 ## 2D cartoon sketches — drawn characters that talk
 
 "Make a cartoon / a skit / a sketch with two characters / an animated explainer
@@ -527,7 +546,13 @@ Generated video of real people: the user (or someone who agreed to it) says new 
 - `action`: what happens, in plain words (where they are, what they do, how they feel); `camera` (wide, medium, close, extreme-close, over-shoulder, side, top-down) and `cameraMove`;
 - `durationSec` 4-30 (default 8); `join`: `cut` (a new angle, the default) or `continue` (the same shot carries on from the last frame of the shot before; use it for one unbroken moment, not across a whole video).
 
-Write like an editor, not a prompt engineer: vary the camera between shots (wide to set the scene, close for the line that matters, over-shoulder for a conversation), keep one idea per shot, end on a reaction. A 60 s video is about 6-8 shots.
+Write like an editor, not a prompt engineer: vary the camera between shots (wide to set the scene, close for the line that matters, over-shoulder for a conversation), keep one idea per shot, end on a reaction. A 60 s video is about 6-8 shots. What makes it feel directed:
+- one main action and at most one camera move per shot;
+- in `action`, what a feeling looks like rather than its name: where they look, how they breathe, what their hands do, a small change in the face ("stops stirring, looks up, breath held", not "she is shocked");
+- after a line that changes things, a second or two of silence on the face it lands on;
+- the one who listens is doing something, and reacts a little late;
+- the camera stays on one side of two people talking, so left stays left;
+- when shots come back, watch them in order before judging one, and ask for the two or three changes that matter, not every small one.
 
 **Making it costs money.** `story.estimate` gives the total and any shot that can't be made yet (a missing cast member, no consent). Tell the user the total in one line and wait for their yes (in PandaStudio's chat: `chat.ask`); then `story.generate` (async, `job.wait` with timeoutMs 1800000). Shots are made a few at a time; each finished take is levelled, transcribed and checked against its lines, made once more if it missed words, and drops onto the timeline replacing its Planned block. Pass `budgetUsd` when the user gave a limit. Never re-run a failed shot without telling the user; `code: META_NOT_CONNECTED` means they need to connect Meta AI (never ask for a key in chat).
 
