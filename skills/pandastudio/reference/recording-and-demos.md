@@ -22,6 +22,28 @@ stage directions); about 150 words is a minute on camera (the result's
 `readSeconds`). In chat apps that show MCP views it comes with a recorder card
 (edit the script, reopen the recorder, "I've recorded it").
 
+### The teleprompter: voice, phones, bad takes (`recording.teleprompter`)
+
+`recording.teleprompter` with no args returns its state. It takes
+`--script`, `--speed` (1 = about 140 words a minute), `--fontSize`, and
+`--action=show|hide|play|pause|top|back|next|listen|stop-listening|connect|disconnect`.
+
+- **Phone or tablet as a second screen.** `--action=connect` returns
+  `phoneLink`: the user opens it on the phone (same Wi-Fi), or presses the phone
+  button in the teleprompter and scans the code. Both screens show the same
+  script at the same place; either one controls both. Text size is per screen.
+  The link opens the script to anyone on that network, so give it only to the user.
+- **Following the voice.** `--action=listen` turns on the user's microphone, so
+  only when they ask. Runs on their computer; each language is a one-time
+  download (about 40 MB) they accept in the teleprompter. Commands, in English
+  whatever the script's language: "Prompter, back", "back one paragraph",
+  "next", "top", "pause", "resume", "faster", "bigger". A language with no model
+  (Tamil, for example) scrolls while they talk and waits when they stop.
+- **Bad takes.** Going back while recording marks the attempt they gave up on.
+  `transcript.find-issues` returns it as `prompter-retake` and a command said
+  out loud as `prompter-command`: cut the `severity: "high"` ones with
+  `transcript.delete-words` before anything else.
+
 ## Recording the screen yourself (agent-driven, v1.86+)
 
 Area recording: `recording.start --area='{"displayId":1,"x":100,"y":80,"width":640,"height":360}' --aspectRatio=16:9`. Coordinates are display-local points (minimum 32 x 32). `recording.list-sources` returns displayId, bounds and scaleFactor. Aspect presets: Free, 16:9, 9:16, 1:1, 4:3. Without area, aspectRatio fits a region on the selected display. Native cropped files preserve framing through pause/recovery. See [recording.md](recording.md). Requires the app build containing these source changes; no package release is implied.

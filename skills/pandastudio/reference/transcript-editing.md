@@ -115,6 +115,12 @@ function words. A phrase the speaker reuses on purpose is never a retake, so
 re-running find-issues after cutting a batch converges: run it again and
 expect nothing new.
 
+A take recorded with PandaStudio's teleprompter also returns what the speaker
+marked as they went: `prompter-retake` (they said "Prompter, back" or moved the
+script back, then read the line again: the whole bad attempt, command included)
+and `prompter-command` ("Prompter, pause", said out loud). `high` ones are
+certain: cut them first. A `low` one means the line isn't heard again.
+
 **`severity: "low"` candidates are REVIEW-class: keep them by default.** A low
 `false-start` means the restart diverges from the fragment, which is often
 deliberate parallel structure ("one for transcription, one for outreach"), not

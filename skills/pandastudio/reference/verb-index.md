@@ -120,8 +120,8 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   attach, get, list, delete (recipes.md)
 - **memory** — save, list, forget
 - **skill** — read (the playbook, or `--skill` for one of the user's own), list, add, update, remove
-- **recording** — list-sources, start, stop, get-countdown, set-countdown
-  (recording.md)
+- **recording** — list-sources, start, stop, get-countdown, set-countdown,
+  open-recorder, teleprompter (recording-and-demos.md)
 - **connector** — list, tools, call (connectors.md)
 - **preview** — show, seek, hide, list; **window** — editor, home, exports,
   preview, focus, list
