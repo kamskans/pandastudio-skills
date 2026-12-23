@@ -406,10 +406,11 @@ pick by `durationMs` closest to what the project needs. Never pick by filename
 For promos, launch films, intros and motion pieces, compose the soundtrack
 instead of choosing one: `media.compose-soundtrack` renders music, beats and
 effects from a score written on the edit's own cues, so every hit lands on its
-moment and cuts fall on beats. Local, no key, ~1 s per 15 s. Full method,
-format and recipes: [soundtrack.md](soundtrack.md). The library and the
-generators below remain the right tools for long beds under speech and for
-specific real-world sounds.
+moment and cuts fall on beats. Local, no key, ~2 s per minute. Full method,
+format and recipes: [soundtrack.md](soundtrack.md). For a talking head, tutorial
+or narrated film of any length, `project.compose-soundtrack` writes the music
+from the edit (`--palette` picks the band, `--newTune=true` another piece). The
+library below is there when the user wants a finished track.
 
 ### Custom music — generate an original track (Lyria 2)
 

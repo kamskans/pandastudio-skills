@@ -42,15 +42,24 @@ list it. Ask the app:
   the user is there to answer and named no style: read the transcript
   first and pass your pick as `--recommended`. In PandaStudio's own chat it
   returns at once: end your turn, and the choice arrives as the user's next
-  message ("My answer to ...: Ember Brief (style:ember-brief)"). Other
+  message ("My answer to ...: Ember Brief (style:ember-brief)"). From
+  2.1.110 the user can also skip it: the id is then `none` (No style). Do
+  the edit they asked for with no recipe, style pack or designed look, and
+  take the current style off if they were changing one. Other
   agents get a `jobId`: tell the user to pick in PandaStudio, then
   `job.wait` it for `{ chosen: { id, title } }` (`chosen: null` when they
   closed it: use your pick). `--ids` limits and orders the cards. Fails with
   `no_editor` when no editor window is open, and `nothing_to_choose` when
   one or no style fits. Never in unattended runs (routines, schedules).
-- **`recipe.list [--format=short|long]`**: every recipe (the user's saved ones
-  first), with `description` and `pickWhen`, when the user asks what styles
-  exist.
+- **`recipe.list [--format=short|long] [--goal=...]`**: every recipe (the user's
+  saved ones first), with `description` and `pickWhen`, when the user asks what
+  styles exist. `--goal` (PandaStudio 2.1.110 and later) keeps the ones behind
+  one of Home's cards: `talk` (a video of someone talking), `no-filming` (from
+  an idea or a script), `product` (a product or website), `story` (drawn
+  characters) or `podcast`. It also returns `defaultId { short, long }`, what
+  Home's "Pick for me" uses. For a Short of
+  someone talking, Home offers Cream Board, Glow Word and Velvet Studio and lets
+  you choose by what is said. `clips` has no recipes: use `clips.make`.
 - **`recipe.get --id`**: one recipe in full (blanks, fixed style, checklist).
 
 Starter prompts name the 2.0 native moves where they fit (behind-the-presenter titles, caption moves, keyframed punch-ins, speed ramps, adjustment layers, audio ducking) and say "skip if the command doesn't exist", because the same catalog serves older apps. On 2.0, do them; on an older app, skip them silently.
@@ -58,6 +67,26 @@ Starter prompts name the 2.0 native moves where they fit (behind-the-presenter t
 Shorts recipes follow the short-form grammar measured across popular educator, business and podcast Shorts: no preamble (speech by 2.5 s), something visible changes every 3 to 8 s, graphics in the top ~40%, captions at chest height, faces never covered, end on the payoff.
 
 A recipe's former ids (`aliases`, e.g. `saas-launch-film` after it merged into `motion-graphics-launch`) still work in `recipe.get`, `recipe.render` and `recipe.apply-style`; use the id `recipe.list` shows.
+
+## A video started from Home
+
+In PandaStudio 2.1.110 and later, Home asks "What do you want to make?" and
+sends the filled-in form as the first message ("I chose ..., filled in the
+form and pressed Make my video"). "Edit it for me" in the editor, offered after a
+recording, sends the same. That message is the approval: propose the plan,
+start it yourself and finish the video. The user watches in the full editor,
+and follows your plan in the chat, so write step titles a beginner
+understands, and use PandaStudio's own tools: shell commands that would need
+approval are refused until the video is ready. They may edit meanwhile: keep
+their changes. When the message says they chose "No style",
+don't pick, ask about or apply a recipe or style pack. Ask (`chat.ask`)
+only about money, credits or something only they have. With no image
+service connected, use free pictures (`media.search-images`) without asking.
+
+Two looks came with it: `website-walkthrough` (a narrated tour of a live site,
+recorded with `recording.browser-demo`) and `cartoon-sketch` (people who talk to
+each other, `sketch.*`). A story with animals or creatures suits
+`drawn-documentary` / `drawn-story-short`: sketch characters are people.
 
 ## Running a recipe
 

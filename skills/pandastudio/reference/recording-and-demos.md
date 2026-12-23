@@ -120,6 +120,9 @@ touched (they can keep working).
    ~the flow's length plus a few seconds). A failed step returns `ok: false`,
    `failedStep.error` + `suggestions` (texts the page offers) and
    `failureScreenshot`: fix that step, rehearse again.
+   Started from a project (Home's form, an empty project)? Pass its
+   `--projectId` (2.1.110+): the recording lands there instead of in a new
+   project, and recording again replaces the earlier take and its voice.
 4. The job returns `projectId`, `screenPath` and `script` (each step's `say`
    line with its `atMs`). Then edit as usual: narrate the lines
    (`media.generate-narration`, placed at their atMs), apply a recipe that

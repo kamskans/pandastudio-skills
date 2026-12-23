@@ -542,9 +542,8 @@ footage; without `--id` it bakes an MP4.)
 
 7. **Polish (expected):** a score under the narration: `project.compose-soundtrack
    --style=calm` (or `--style=short` for a Short) composes music and hits from
-   the timeline and ducks it under the voice; for a long video (over ~3 min) a
-   quiet library bed (`asset.list-music` → `project.add-audio --ducking=true`,
-   volume ~0.15) is the better choice. Then burned captions
+   the timeline and ducks it under the voice, at any length (over 10 min it
+   returns a `jobId`; `--palette=piano` or `cinematic` suits a story). Then burned captions
    (faceless viewers often watch muted; the narration's words are already in
    the transcript), maybe ONE title card at the top.
 8. **Export** (16:9 for YouTube, 9:16 for a faceless short).

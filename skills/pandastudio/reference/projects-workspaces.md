@@ -268,8 +268,12 @@ moved. Full guide: [`reference/projects-and-transcription.md`](projects-and-tran
   `inCloud` or `syncing`, so the export never stalls on a placeholder.
 - `project.keep-downloaded --on=true|false` (2.1.93+): keep the project's
   media on THIS computer (Windows: "Always keep on this device"; macOS:
-  PandaStudio re-downloads what goes back to the cloud while it runs).
+  PandaStudio holds the files open while it runs, so the sync app can't
+  evict them, 2.1.110+; before, it re-downloaded what was evicted).
   Per computer; the editor's More > Keep downloaded on this computer.
+- **The open project needs nothing** (macOS, 2.1.110+): its media can't be
+  evicted while it is open in the editor, while it downloads, or during an
+  export. No extra disk space is used.
 - `project.sync-status`: who else has the project open (`openElsewhere`,
   fresh = open right now on another computer), which computer saved it
   last, `keepDownloaded`, and `conflicts`: copies the sync service made beside

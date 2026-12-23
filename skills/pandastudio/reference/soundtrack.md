@@ -1,16 +1,19 @@
 # Soundtracks: `media.compose-soundtrack`
 
+> New bands, instruments, section fields, `palette`, `newTune` and scores over
+> 10 minutes need PandaStudio 2.1.110 or later.
+
 Compose the music, beats and sound effects for an edit from a **score** you
 write, on the **same timeline as the picture**. PandaStudio synthesizes every
 sound on the user's machine (no service, no key, no licence questions), masters
-it to -14 LUFS with true peak under -1 dBTP, and writes a WAV. About 1 s to
-render 15 s.
+it to -14 LUFS with true peak under -1 dBTP, and writes a WAV. About 2 s per
+minute of music; any length up to 6 hours. Over 10 minutes it returns
+`{ jobId }` (`job.wait` gives the result; `--wait=true` waits instead).
 
 Use it for **promos, launch films, product spots, intros/outros, Shorts hooks,
 UI demos and motion-graphics pieces**: anything where hits must land on
-moments. For a 10-minute bed under a talking head, the bundled music library
-(`asset.list-music`) is still the better choice; a synthesized bed gets
-repetitive over that length.
+moments. It also carries long videos: give a 10-minute film sections of 8 to 12
+bars that change something each time (see "A long score").
 
 > Scoring an existing edit (talking head, Short, tutorial)? Use
 > `project.compose-soundtrack`: it builds the score below from the project's
@@ -19,6 +22,24 @@ repetitive over that length.
 > placed as cues in the `score-sfx` group, not synthesized into the music, and
 > under a voice there's no opening hit and no riser. This page is the manual,
 > full-control path.
+>
+> It writes a real piece: one key and tempo, one band, and for anything over
+> 100 s a song form (opening, verse, lift with a tune, breath, back in) whose
+> changes lean on the edit's strong moments. The tune rests every other phrase
+> under a voice. Each project gets its own music; scoring it again after a cut
+> keeps that music and refits it. The user wants something else:
+> `--newTune=true`. They name a sound: `--palette`:
+>
+> | palette | The band |
+> |---|---|
+> | `piano` | Felt piano, strings, finger bass, brushes |
+> | `electronic` | Electric piano, sub bass, echoing plucks, tight drums |
+> | `acoustic` | Nylon guitar, shaker, marimba, finger bass |
+> | `lofi` | Dusty drums, swung electric piano, warm bass |
+> | `cinematic` | Strings, choir, big drums, low piano |
+> | `dance` | Four on the floor, synth chords that pump, bright leads |
+>
+> Auto picks one that suits the style and differs between projects.
 
 ## The method: tempo first, then the picture on its beats
 
@@ -118,15 +139,33 @@ report, so put them on beats.
   (`arpRate` 4ths / 8ths / 16ths), `pad` (true/false/gain), `whooshOnChange`,
   and `melody: { notes: ["E5", null, "G5", ...], rate, sound, gain }` where
   `null` is a rest (a note holds through the rests after it). Balance the
-  parts with `mix: { drums, hats, bass, arp, pad, melody }` (0-2, 1 =
+  parts with `mix: { drums, hats, bass, arp, pad, comp, melody }` (0-2, 1 =
   default). `downbeat` (a time) starts the section's own grid; by default a
   section at the same bpm as the one before carries its bars on, else its
   bars start at its `from` (see "The beat grid").
+  Who plays, and how:
+  - `drums`: four-on-floor, backbeat, half-time, breakbeat, pop, lofi, ballad,
+    trap, cinematic. `kit`: clean, soft, lofi, big. `hats`: 16ths, 8ths,
+    offbeat, shaker, ride, trap.
+  - `bass`: pulse, octave, root, sustain, groove (follows the kick and walks
+    into the next chord). `bassSound`: synth, sub, finger. It plays each
+    chord's root; a slash chord names another bass note (`"G/B"`).
+  - `arp`: up, down, updown, broken (rocking piano, fingerpicked guitar) with
+    `arpSound` pluck, piano, keys, guitar, marimba, bell and `arpEcho` 0-1.
+  - `comp`: a chord instrument in rhythm: whole, ballad, stabs, offbeat, pulse,
+    strum, with `compSound` piano, keys, guitar, pluck, marimba.
+  - `padSound`: warm, strings, choir, glass.
+  - Feel: `swing` 0-1, `humanize` 0-1 (default 0.2), `pump` 0-1 (chords and
+    bass dip on the kick), `bright` 0-1.
+  - Shape: `fill` (drum fill into the next section), `crash` (cymbal on its
+    first beat), `gain` to `gainTo` (it grows or falls across the section).
+  - `melody` also takes `echo` 0-1 and piano, guitar or marimba as its `sound`.
 - **accents[]**: `{ at, kind: stab | hit | chime | rise | change | stop,
   gain?, dur? }` (see "Accents").
 - **master**: `lufs` (default -14), `ceiling` (true-peak dBFS, default -1),
   `fadeIn`, `fadeOut` (default 0.45 s), `drive` (1 clean to 4 crushed, default
-  1.3), `room` (reverb size 0-1, default 0.6).
+  1.3), `room` (reverb size 0-1, default 0.6), `tone` (balanced; `warm` for
+  soft music under a voice).
 - Same score + same `seed` = byte-identical audio.
 - Errors name the exact field (`events[3].sound "cowbell" is unknown`); fix
   that field and call again. `warnings` flags events past the end, picture
@@ -153,12 +192,17 @@ report, so put them on beats.
 | `boom` | Recorded boom, landing on the event | Hero slams, logo lands | `gain` |
 | `subdrop` | A short soft hit on the event; `dur` over 2.5 s plays the long cinematic sub drop | Drops, dramatic pauses | `dur`, `gain` |
 | `shimmer` | Twinkling high partials | Sparkles, "magic" moments, logo glints | `note`, `dur` |
-| `bass` | Filtered saw + sub | Bass lines (sections do this) | `note`, `dur`, `bright` |
+| `bass` | Synth, sub or finger bass (`tone`) | Bass lines (sections do this) | `note`, `dur`, `bright` |
 | `pluck` | Soft plucked tone | Arps, melodies, logo chimes | `note`/`notes`, `dur` |
-| `pad` | Detuned sine chord | Beds, intros, the chord under a slam | `chord` or `notes`, `dur` |
+| `pad` | Sustained chord: warm, strings, choir or glass (`tone`) | Beds, intros, the chord under a slam | `chord` or `notes`, `dur` |
 | `lead` | Detuned saw with vibrato | Hooks and melodies | `note`, `dur`, `bright` |
 | `bell` | FM bell | End cards, success moments | `note`, `dur` |
 | `keys` | Electric-piano tine | Warm chords, lo-fi, calm tutorials | `chord`/`notes`, `dur` |
+| `piano` | Felt piano | Chords and tunes under a story | `chord`/`note`, `dur`, `bright` |
+| `guitar` | Plucked nylon string | Fingerpicking, strums | `chord`/`note`, `dur` |
+| `marimba` | Wooden bars | Light, playful lines | `note` |
+| `shaker` / `ride` / `crash` | Shaker, ride, crash cymbals | Movement; a new section | `bright` |
+| `rim` / `snap` / `tom` | Rim click, finger snap, tom | Soft backbeats, fills | `kit` |
 
 From PandaStudio 2.1.70 `whoosh`, `riser`, `downlifter`, `impact`, `boom` and `subdrop` play recorded CC0 samples from the bundled sound library (they were synthesized before and sounded cheap), placed so their loudest moment lands where the table says and levelled to the event's `gain`. `from`/`to`/`bright` no longer shape them. Every other sound is still synthesized.
 
@@ -202,6 +246,14 @@ rest at `gain: 0.7` so speech stays clear.
 `melody` with `sound: "keys"`, `mix: { drums: 0.6 }`, `master.lufs: -18` when
 it sits under a voice (the export mixer ducks it further with
 `project.set-audio-ducking`).
+
+**A long score (3 minutes and up).** Keep one bpm, one key and one band (the same
+`kit`, `bassSound`, `padSound`) from start to end, and change who plays: 8 to
+12 bars each of opening (`pad` + `comp: "whole"`), verse (`arp: "broken"`,
+soft drums), lift (`bass: "groove"`, fuller drums, a `melody`), breath (pad and
+a few chords), then a second verse on another chord order. `fill` into a lift,
+`crash` on it. Put the changes on the film's turning points. This is what
+`project.compose-soundtrack` does for you, so use it unless you need control.
 
 **Cinematic trailer.** `pad` chords with long `dur` and `reverb: 0.7`, `boom`
 on every title, `riser` of 2-4 s into the climax, `impact` on the logo,

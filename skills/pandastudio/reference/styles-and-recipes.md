@@ -270,7 +270,7 @@ memory, wins. Otherwise, for any "edit my video" / "make this a Short" /
    `recipe.ask-style --id=$P --recommended=<your pick>` shows the candidates
    as a picker with preview pictures in the editor; wait for the choice
    (next chat message in PandaStudio's chat, `job.wait` elsewhere) and run
-   that id. Pick yourself only in unattended runs or when it fails
+   that id (`none` = they skipped it: a plain edit, no style). Pick yourself only in unattended runs or when it fails
    (`no_editor`).
    **Effects asked for** ("with effects", "make it engaging", "use the
    effects library", "like a YouTuber"): `talking-head-effects` (16:9, camera
