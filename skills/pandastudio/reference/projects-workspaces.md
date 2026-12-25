@@ -192,6 +192,8 @@ pandastudio transcript.import --id=$ID --clipId=… --file=/abs/talk.srt --timeB
 pandastudio transcript.import --id=$ID --clipId=… --file=/abs/talk.srt --timeBase=source
 ```
 
+`language` takes a name or a code (`tamil`, `Tamil`, `ta`, `ta-IN`; 2.1.111 and later, before that only the lower-case name).
+
 - `timeBase` is required: `source` = times from the start of the clip's media
   file (most transcription tools); `edited` = times on the edited video (subtitles
   made from the exported cut), mapped through cuts and speed changes. Ask if unsure.

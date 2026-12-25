@@ -40,6 +40,10 @@ bars that change something each time (see "A long score").
 > | `dance` | Four on the floor, synth chords that pump, bright leads |
 >
 > Auto picks one that suits the style and differs between projects.
+>
+> Silent clips that carry words (a drawn film with its voice on its own track)
+> are fine (2.1.111 and later). When the video already has music of its own
+> under it, `style.write-plan` adds only sound effects, never a second piece.
 
 ## The method: tempo first, then the picture on its beats
 
