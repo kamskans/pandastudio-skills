@@ -86,7 +86,8 @@ service connected, use free pictures (`media.search-images`) without asking.
 Two looks came with it: `website-walkthrough` (a narrated tour of a live site,
 recorded with `recording.browser-demo`) and `cartoon-sketch` (people who talk to
 each other, `sketch.*`). A story with animals or creatures suits
-`drawn-documentary` / `drawn-story-short`: sketch characters are people.
+`drawn-documentary` / `drawn-story-short`: sketch characters are people. An
+explainer with evidence, maps and numbers "like Vox" suits `paper-documentary`.
 
 ## Running a recipe
 

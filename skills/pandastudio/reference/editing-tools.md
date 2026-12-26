@@ -316,7 +316,8 @@ Shapes in [`reference/motion-elements.md`](motion-elements.md).
   paper strips with highlighter swipes, paper foley). By hand: the `paper`
   style family on any element + `project.set-wallpaper
   --wallpaper=/wallpapers/paper-cream.jpg` + `project.add-background-effect
-  --mode=remove --outline=true`.
+  --mode=remove --outline=true`. This is for a SPEAKER. No footage, a narrated
+  Vox-style film = the `paper-documentary` recipe (reference/paper-films.md).
 
 - **One call:** `project.style-edit --id [--style=bold-short|editorial-long|clean-tutorial|paper-cut]
   [--applyFixes=true] [--texts='{"<wordId>":"English keyword"}'] [--endCard='["a","b"]']

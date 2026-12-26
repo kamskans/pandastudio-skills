@@ -430,6 +430,11 @@ goes wrong), then: `drawing.start` (script → one voice take, every word timed)
 your direction) → one look, one round of changes → `drawing.render` (shots and narration land in the project) → the
 `drawn-long` / `drawn-short` style for title, captions and score.
 
+"Make it like Vox", a paper collage, cut-outs, an explainer with maps and a
+marker, and no footage = the same verbs with `drawing.start { look: "paper" }`:
+read [`paper-films.md`](paper-films.md) too, and use the `paper-long` style
+(recipe `paper-documentary`).
+
 It needs a strong model: on a small or fast one, tell the user before you
 start. Over 2 minutes long: agree the length and show the first shots first.
 Not this: still pictures with slow zooms (`project.add-narrated-scenes`, much

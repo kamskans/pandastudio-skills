@@ -8,6 +8,8 @@ Use it for "an animated story / documentary with no footage", history, nature, s
 - **The model.** Drawing takes a strong model: Opus class draws best, Sonnet class is good with slightly stiffer figures. On a small or fast one (Haiku, mini, flash, nano, a small local model) say the film will look stiff and offer to go on after they pick a stronger one.
 - **The time and the usage.** Each shot is a few hundred lines of drawing. A 30 to 60 s Short takes minutes; a 10 minute video is about 100 shots and a lot of the user's AI usage. For anything over 2 minutes, agree the length first, and show the first 3 or 4 shots before you draw the rest.
 
+**Two looks.** `look: "storybook"` (the default) is this page: painted characters who act. `look: "paper"` (2.1.111+) is a collage of cut-out paper with maps and a red marker, like a Vox explainer: the same steps, plus [`paper-films.md`](paper-films.md). Pick paper for an argument with evidence, numbers and places; storybook for a story that lives from its characters. Making several films for one channel? Vary them.
+
 ## The steps
 
 You are the director: you write the script and the characters and say what each shot shows. The app has the shots drawn side by side, so a film takes minutes, not an hour. Don't write the shots one after another yourself.
@@ -18,7 +20,7 @@ You are the director: you write the script and the characters and say what each 
 4. `drawing.draw { shots: [{ shot, draw }, ...] }` (job) with ALL the other shots in one call. `draw` is your direction, two to five sentences: the view, the setting, who does what on which spoken word, something near and something far, and how it differs from the shot before. Each artist gets this guide, the cast, the script and your direction, runs its code and mends its own errors; what the checks found and it left comes back as `problems`. The result brings a sheet of every shot.
 5. **Look once, mend once.** Read the shots in order, as the film plays (does each one lead to the next?), then go through the sheet with "What goes wrong" below and send everything that is really wrong back in ONE `drawing.draw` with `{ shot, change }`. That is the only round: a second one is for something plainly broken (a missing head, an error), never for polish. No look at a movement up close unless a shot's story depends on it.
 6. `drawing.render` (job). The first render places every shot and the narration in the project. Later renders swap in only what changed. Each swap is one entry in the Changes list: `changes.undo` brings the old drawing back.
-7. Then the edit on top: the `drawn-long` or `drawn-short` style for title, places, captions and score. Export as usual.
+7. Then the edit on top: the `drawn-long` or `drawn-short` style (paper look: `paper-long`) for title, places, captions and score. Export as usual.
 
 No AI connected in PandaStudio (`no_connected_ai`)? Write the shots with `drawing.save { part: "shot-N", code }`, several in parallel calls, or share them between helper agents if you can start them. `drawing.save { edits: [{ old, new }] }` is also the quickest way to change a colour or a number.
 
@@ -61,7 +63,7 @@ shot((s, t, { dur, say, W, H }) => {
 - `g.fill(ink, alpha)`, `g.stroke(ink, width, alpha)`, `g.body(ink, line, width)` (a fill with an outline round it).
 - `g.merge(ink, line, width, [() => g.ellipse(...), () => g.curve(...)])`: several shapes as ONE body, no line where they meet.
 - An ink is "#rrggbb", or `{ from: [x,y], to: [x,y], stops: [[0, "#aabbcc", alpha], [1, "#..."]] }`, or `{ at: [x,y], r, stops }`.
-- `g.at(x, y, rot, () => {...}, sx, sy)` draws moved, turned and scaled. `g.inside(() => {...})` keeps what follows inside the current path (shade, patterns).
+- `g.at(x, y, rot, () => {...}, sx, sy)` draws moved, turned and scaled (`sy` is `sx` when left out, so a mirror image is `-1, 1`). `g.inside(() => {...})` keeps what follows inside the current path (shade, patterns).
 - Colours: `tone(hex)` gives [base, shade, light] (pale cloth goes grey: `tone("#efe6d2", 0.18)`); `mix(a, b, 0-1)`, `lighter(c, k)`, `darker(c, k)`; `INK` is the default line.
 
 ### Time and movement
@@ -76,7 +78,7 @@ shot((s, t, { dur, say, W, H }) => {
 - `limb([[x,y], ...], { from, to, curl, curlLength, wrap: { x, y, r, a0, a1 }, wave, phase, waves, pinned, grow, taper })`: a tentacle, tail, trunk, neck or rope through points; it curls at the tip, wraps round a thing, grows out, and a wave runs down it (`phase: t * 2`). `from` / `to` are half-widths.
 - `trail(x, y, { length, angle, curl, wave, phase, from, to })` hangs from a root: `angle` in radians (0 points right, `Math.PI / 2` straight down), `curl` how many radians it has turned by the tip (0.3 to 1 for cloth; past 3 it rolls into a lump), `wave` radians of sway (0.1 to 0.4). `reach(x0, y0, x1, y1, { bow, wave, phase, from, to })` ends exactly on a point.
 - Draw them with `drawTube(g, ribs(points), tone("#c4472f"), { line: 4, open })`: `line` is the outline's WIDTH (its colour is INK), `open` leaves the far end flat. `along(points, u, side)` is a spot on one, as `{ x, y, w, angle }` and not `[x, y]` (for suckers, stripes, a held thing). To grow limbs out of a body without seams: tubes first, `g.merge` the body over their roots.
-- `bend(ax, ay, tx, ty, len1, len2, dir)` is an elbow or knee: `{ j: middle joint, b: end }`; for a limb reaching right, `dir` -1 puts the joint below the line, 1 above it. `tube(a, j, b, w0, w1, w2, bulge)` is a two-bone limb for `drawTube`.
+- `bend(ax, ay, tx, ty, len1, len2, dir)` is an elbow or knee: `{ j: middle joint, b: end }`; for a limb reaching right, `dir` -1 puts the joint below the line, 1 above it. `tube(a, j, b, w0, w1, w2, bulge)` is a two-bone limb for `drawTube`; `tubePath(g, tube(...)).fill(color)` is the same limb flat, without an outline.
 - `eye(g, x, y, r, { look: [-1..1, -1..1], lid: 0-1, skin, iris, pupil, white, size, tall, shape: "round" | "slit" | "bar" })`: the pupil always stays inside.
 - `spline(points, n)`: even points along a smooth line, for something travelling a path.
 

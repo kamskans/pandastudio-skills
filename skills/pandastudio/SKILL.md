@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.455.0 -->
+<!-- version: 3.456.0 -->
 
 # PandaStudio
 
@@ -378,6 +378,7 @@ This file is the core. Everything else is in `reference/`, loaded when the task 
 - [`motion-recipes.md`](reference/motion-recipes.md): Motion recipes — proven, seek-safe patterns
 - [`motion-templates.md`](reference/motion-templates.md): Motion graphics: backgrounds, designed segments, template catalog
 - [`native-motion.md`](reference/native-motion.md): Native motion: keyframes on footage
+- [`paper-films.md`](reference/paper-films.md): Paper films: the Vox explainer look, a drawn story made of cut-out paper (PandaStudio 2.1.111+)
 - [`projects-and-transcription.md`](reference/projects-and-transcription.md): Projects: workspaces, brand kit, folders, rename, transcription
 - [`promo-and-mg-videos.md`](reference/promo-and-mg-videos.md): Promo and motion-graphics videos: the house standard
 - [`publishing.md`](reference/publishing.md): Publishing to YouTube + social (Instagram, TikTok, Facebook, LinkedIn, X)

@@ -17,7 +17,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   (projects-and-transcription.md, media-generation.md)
 - **graphics** — save, list, rename, remove; add one with project.add-graphic (motion-elements.md)
 - **skill** — read
-- **drawing** — start, save, draw, look, render, get (drawn-stories.md)
+- **drawing** — start, save, draw, look, render, get (drawn-stories.md; look paper: paper-films.md)
 - **sketch** — starters, character, list, options, script, render, say (sketches.md)
 - **workspace** — list, current, switch, create, rename, delete, contents,
   get-brand, set-brand, capture-brand, get-project-defaults,
