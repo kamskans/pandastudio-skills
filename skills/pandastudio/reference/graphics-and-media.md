@@ -47,6 +47,11 @@ Read before adding motion graphics, effects, voiceover, generated B-roll, a face
   [`reference/whiteboard-style.md`](whiteboard-style.md). Templates
   as the backbone of Mode B only for a deliberately quick draft or when the
   user asks for speed (say so, offer the custom version).
+- **Photoreal modelled things** (a building, a machine, a product, a
+  landscape; PandaStudio 2.1.112+): `motion.blender-stills` until the test
+  pictures look real, then `motion.render-blender`, on this computer or the
+  user's Runpod account: [`blender-scenes.md`](blender-scenes.md). App screens,
+  clay worlds and launch films stay with the JSON scenes below.
 - **3D product promos** (the clay pop-up-book / diorama look with the
   product's screen standing in the world, a cursor clicking, worlds popping
   in and out): `motion.render-scene` from a JSON scene and the user's
@@ -433,7 +438,8 @@ your direction) → one look, one round of changes → `drawing.render` (shots a
 "Make it like Vox", a paper collage, cut-outs, an explainer with maps and a
 marker, and no footage = the same verbs with `drawing.start { look: "paper" }`:
 read [`paper-films.md`](paper-films.md) too, and use the `paper-long` style
-(recipe `paper-documentary`).
+(recipe `paper-documentary`), or `paper-short` for a Short (recipe
+`paper-explainer-short`, 2.1.112+).
 
 It needs a strong model: on a small or fast one, tell the user before you
 start. Over 2 minutes long: agree the length and show the first shots first.

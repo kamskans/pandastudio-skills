@@ -40,7 +40,7 @@ repeated words). You cannot hear: tell the user which lines to play.
 ## What a render returns
 
 `videoPath` (1920x1080, 24 fps; a draft is 960x540), `contactSheet` (one picture per line: LOOK at it
-before showing the video), `subtitles` (.srt), `planPath` (frame plan: `lines[].startFrame`/`endFrame`,
+before showing the video; a long sketch also gets `contactSheets`, pages with every line), `subtitles` (.srt), `planPath` (frame plan: `lines[].startFrame`/`endFrame`,
 `cuts[].from`/`to`, 24 a second: use it to find a moment the user names by time code), and unless it was a
 draft or `into: "none"`, `projectId` + `clipId` + `transcript`: a new project whose transcript is the spoken
 words, so captions (`caption.toggle`), recipes and edit-by-word work at once. `projectId` on the call adds
@@ -232,8 +232,23 @@ Speech runs at about two and a half words a second, and a sketch needs silence t
 | 15 s | 25 to 30 | 3 to 4 | 3 to 5 |
 | 30 s | 50 to 60 | 5 to 8 | 6 to 10 |
 | 60 s | 110 to 125 | 9 to 14 | 12 to 20 |
+| 2 min | 220 to 240 | 18 to 28 | 25 to 38 |
+| 5 min | 540 to 600 | 45 to 70 | 65 to 90 |
+| 8 to 10 min | 930 to 1,150 | 85 to 145 | 120 to 165 |
 
-The longest sketch rendered so far is 104 seconds, about 280 words in five scenes. Past that is untested. Say so if asked for more.
+That is for the `normal` pace. The silence after every line counts: a measured 1,274 words in 183 lines ran 12:27 at `slow` pace. For `slow`, write about a tenth fewer words.
+
+### A long sketch (2 to 10 minutes, PandaStudio 2.1.112+)
+
+It is an episode, not a stretched joke. One joke in one room dies after a minute.
+
+- **Outline first**, one line per scene, and get the user's OK before writing lines: what each person wants, what changes. A scene that changes nothing is cut.
+- **A new scene every 40 to 70 seconds** (`scenes`, in a different room where the story allows): 2 to 3 scenes for 2 minutes, 5 to 7 for 5, 9 to 13 for 8 to 10. A title card can carry a jump in time.
+- **Two threads from 5 minutes on**: the main problem gets worse each time we see it, a small second one runs under it, and they meet near the end. Bring an early line back at the end; that is the laugh a long one earns.
+- **Two to four people**, never everyone in every scene. New pairings keep it fresh.
+- **Vary the shots**: no framing twice in a row on the same person, a silent reaction every 5 or 6 lines, and reactions and gestures spread over the whole film, not the same three.
+- **Draft it first.** A full render draws every frame: at 10 minutes that is 14,400. The result's `contactSheets` are pages with every line (24 to a page); look at ALL of them. `contactSheet` alone is a sample.
+- Past ten minutes, make two episodes.
 
 ### From a script
 
@@ -674,7 +689,7 @@ Two people of very different `height` can do these, but the taller one reaches d
 - **Give each line one idea:** a face or a pose, rarely both, never the same one twice in a row.
 - **Keep lines short.** Under about fifteen words each. Long lines hold one framing for too long.
 - **Keep faces small.** `neutral`, `serene`, `skeptical`, `sideeye`, `thinking`, `smug` and `bored` carry most lines. `shocked`, `surprised`, `laugh` and `wink` read as unnatural on an ordinary line; a viewer flagged both a wide-eyed reaction and a wink in the first long sketch. Use them once, where the script clearly calls for it.
-- **Keep sketches short.** Four to ten shots and under a minute is the range with the most testing. The longest rendered so far is 104 seconds in five scenes.
+- **Short is the default.** With no length given, four to ten shots and under a minute. Longer ones need scenes and a story: see "A long sketch".
 
 ### Checklist for the contact sheet
 

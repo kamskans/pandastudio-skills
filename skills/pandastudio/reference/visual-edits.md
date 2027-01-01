@@ -716,7 +716,7 @@ Rules:
   telling the user the export is good. Frames are judged perceptually against
   what H.264 alone does to the same frame; a flagged frame's `reasons` name
   what differs and `worstBlock` where. Same as "Check against editor" on the
-  export page.
+  export page. A captions-off export is compared with captions off (2.1.112+).
 
 ## Reset and duplicate
 

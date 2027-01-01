@@ -264,6 +264,13 @@ moved. Full guide: [`reference/projects-and-transcription.md`](projects-and-tran
   fingerprint across the project folder, library, recent folders and the
   usual user folders; `--mapping` for a file the user located; `--dryRun=true`
   to preview).
+- **A recording the sync app removed** (2.1.112+): a cancelled upload makes
+  Google Drive take the file out of the project's folder. PandaStudio keeps
+  its own copy of new media until it is uploaded and puts the file back by
+  itself. `media-status` does it at once and lists it under `restored`; it
+  also finds what Drive set aside earlier. So for "source missing" in a
+  synced folder, run `media-status` before `project.relink`, and don't tell
+  the user the recording is lost before both have found nothing.
 - `project.download-cloud-files --wait=true` (2.1.93+, a job: `job.wait`):
   downloads every cloud-only file and waits until all have arrived. Run it
   before `export.start` or `project.package` when media-status shows

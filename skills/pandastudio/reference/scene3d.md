@@ -13,6 +13,10 @@ When NOT to use it: a talking-head edit (use styles/recipes), a flat 2D
 graphic or lower third (templates / `motion.render-html`), a real screen
 recording inside a window (the launch-film kit, `reference/saas-launch-film.md`).
 
+For something that must look real and be modelled in detail (architecture,
+machines, products, landscapes), write a Blender scene instead:
+[blender-scenes.md](blender-scenes.md) (PandaStudio 2.1.112+).
+
 ## Start from blocks (launch films and app promos)
 
 A promo built shot by shot from raw fields depends on the run. Blocks are

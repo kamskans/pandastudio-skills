@@ -547,13 +547,16 @@ elsewhere (`openElsewhere[].fresh`).
 PandaStudio writes into the folder the provider's desktop app keeps (Google
 Drive for desktop and the Dropbox app live under `~/Library/CloudStorage` on a
 Mac; `G:\My Drive` and `%USERPROFILE%\Dropbox` on Windows) and never signs in
-to the provider. Three things a synced folder can do, and what to do:
+to the provider. Four things a synced folder can do, and what to do:
 - **Files only in the cloud** (Drive "stream files", Dropbox "online-only",
   iCloud "optimize storage", OneDrive "files on demand"): `project.media-status`
   lists them as `inCloud` and asks for the download; the editor shows
   "Downloading N files from Google Drive". Before an export or package, run
   `project.download-cloud-files --wait=true`. To stop it happening for one
   project, `project.keep-downloaded --on=true` (per computer).
+- **Files removed before they were uploaded** (2.1.112+): PandaStudio puts
+  them back from its own copy; `project.media-status` lists them as
+  `restored`.
 - **Files still arriving** (`syncing`): a file smaller than when it was
   saved, or media missing from the project's folder within a day of another
   computer's save while the sync app runs. Wait; don't relink.

@@ -44,6 +44,9 @@ see it, the host's recording stays as filmed and the take carries the filter.
 Guests pick their own look on the guest page (`podcast.status` shows each
 person's `cameraFilter`); per person after the take: `project.set-camera-filter
 --participant=<speaker id|index|label>`.
+Backgrounds (blur or a studio behind one person) work the same way:
+`podcast.set-camera-background` live, `project.set-speaker-background
+--participant=…` after the take.
 A take interrupted by a crash, force-quit or power loss is kept:
 `recording.unfinished` lists them, `recording.recover --recordingId=…` rebuilds
 one into a project (tell the user any `warnings`; a Windows screen part the

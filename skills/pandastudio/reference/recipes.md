@@ -87,7 +87,8 @@ Two looks came with it: `website-walkthrough` (a narrated tour of a live site,
 recorded with `recording.browser-demo`) and `cartoon-sketch` (people who talk to
 each other, `sketch.*`). A story with animals or creatures suits
 `drawn-documentary` / `drawn-story-short`: sketch characters are people. An
-explainer with evidence, maps and numbers "like Vox" suits `paper-documentary`.
+explainer with evidence, maps and numbers "like Vox" suits `paper-documentary`,
+or `paper-explainer-short` as a Short.
 
 ## Running a recipe
 

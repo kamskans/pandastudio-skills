@@ -228,6 +228,11 @@ recording. Order:
    or upside-down host camera: `podcast.set-camera-flip --horizontal=true`
    (mirror) / `--vertical=true` (upside down) / `--reset=true`; live, saved
    per camera, and the take's edit flips the host's track the same way.
+   A messy or private room: `podcast.set-camera-background --participant=guest
+   --mode=blur` (or `--mode=image --image=podcast-warm`; `all` for everyone; the
+   host's own camera also takes `--image=/path/to/picture.jpg`), before or during the show. Their file keeps the room, so it can be changed
+   after the take: `project.set-speaker-background --id=$ID
+   --participant=guest --mode=none|blur|image`.
    What was on air while recording (lower thirds, banners, the ticker,
    comments shown, the intro / outro) lands on the episode's timeline with
    the take: native lowerThird / chip / ticker elements (origin

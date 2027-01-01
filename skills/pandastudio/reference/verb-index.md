@@ -23,7 +23,8 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   get-brand, set-brand, capture-brand, get-project-defaults,
   set-project-defaults (projects-and-transcription.md)
 - **podcast**, live host — open-host, status, start-recording, stop-recording,
-  start-screen-share, stop-screen-share, set-camera-zoom, set-camera-flip, open-in-editor, found-recordings,
+  start-screen-share, stop-screen-share, set-camera-zoom, set-camera-flip,
+  set-camera-background, open-in-editor, found-recordings,
   add-found-recordings, missing-tracks, add-track-file (commands.md)
 - **podcast**, live streaming — live-destinations, add-destination,
   remove-destination, check-upload, go-live, stop-live, live-status, set-scene,

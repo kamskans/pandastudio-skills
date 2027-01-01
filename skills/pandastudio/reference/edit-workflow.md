@@ -266,6 +266,9 @@ give you.
   `none` clears it); for one stretch `project.add-background-effect
   --mode=blur|remove|image` (AI person matte, camera footage only; `remove`
   puts the outline on by default; `image` = virtual studio plates).
+  On a podcast add `--participant=<index|speaker id|name|all>` for what is
+  behind one person in every layout (none, blur, image; 2.1.112+);
+  `project.read` shows `clipStates[].participantBackgrounds`.
 - **Copy a caption look exactly:** `caption.set-look` (template + every value
   in one call; replaces the current look). Recipes apply theirs this way.
 - **Green screen:** `project.set-overlay-chroma-key` (overlay) /

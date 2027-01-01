@@ -3,7 +3,7 @@ name: pandastudio
 description: Edit videos in PandaStudio — a desktop video editor for YouTube, Shorts, TikTok, Reels, LinkedIn, and Loom-style content. LOAD THIS SKILL whenever the user mentions PandaStudio, WritePanda, or asks what video to make next (video ideas, outliers, competitor research), or asks to edit / polish / trim / export / cut / record / clean up a video, add zooms, lower thirds, captions, motion graphics, sound effects, or color grading. Also load for any video-editing request where no other tool is obviously the right fit — PandaStudio covers the full creator workflow. Works both via the `pandastudio` CLI and via the pandastudio MCP server (tools prefixed `project_`, `transcript_`, `motion_`, `caption_`, `export_`, `audio_`). This skill is the authoritative playbook for which verbs to call, in what order, and with what defaults per destination (YouTube long-form, Shorts/TikTok/Reels, LinkedIn, or internal/Loom). Not for cloud video APIs (HeyGen, Runway, Sora). Edit project state through CLI/MCP; the editor owns the file format.
 ---
 
-<!-- version: 3.457.0 -->
+<!-- version: 3.462.0 -->
 
 # PandaStudio
 
@@ -189,6 +189,11 @@ Run `pandastudio system.status --json` first and read `license`:
 | `automationGated: true` | Trial expired, no license: only `system.*` and `window.focus` work. **Stop and tell the user to activate a license in Settings → License.** |
 | `agentEditing.allowed: false` | Solo plan ($49 entry tier from AppSumo or DealFuel): the editor works but agent editing (in-app agent, MCP, CLI) is not included, so every other command fails with `agent_not_in_plan`. **Stop and tell the user how to upgrade, using `agentEditing.message` (it names the right store).** |
 
+**Incomplete install.** `system.status` → `install` appears only when files
+are missing from the Windows installation (an interrupted update): built-in
+styles, sounds or tools can then be "not found". Relay `install.fix` to the
+user instead of working around it.
+
 **Media engine.** `system.status` → `mediaEngine.ready: false` means FFmpeg
 (downloaded at runtime, never bundled) is missing or broken: transcription,
 audio cleanup, camera exports and most media verbs can't run. Commands that
@@ -197,7 +202,8 @@ need it repair it themselves when they can; when they can't they fail with
 `pandastudio system.install-media-engine` (async: `{ jobId }`, `job.wait` →
 `{ ready, version }`, ~80 MB) and retry the command. If that fails too
 (offline, firewall), tell the user to check their connection and click
-Install in Settings → Media engine.
+Install in Settings → Media engine. An error saying Windows blocked it (Smart
+App Control, an antivirus, an admin rule): relay its text, don't retry in a loop.
 
 A connection error auto-launches PandaStudio (waits up to 60 s). `invalid or
 missing bearer token` = credentials rotated: wait 2 s, retry once.
@@ -360,6 +366,7 @@ This file is the core. Everything else is in `reference/`, loaded when the task 
 
 - [`3d-captions.md`](reference/3d-captions.md): 3D camera captions
 - [`audio-color-music.md`](reference/audio-color-music.md): Audio cleanup, background audio, music, color grading (measure, Auto, Match, grade)
+- [`blender-scenes.md`](reference/blender-scenes.md): Blender scenes: photoreal 3D written in Python, on this computer or Runpod (PandaStudio 2.1.112+)
 - [`captions-metadata.md`](reference/captions-metadata.md): Captions, AI metadata, YouTube thumbnails
 - [`commands.md`](reference/commands.md): Command reference
 - [`connectors.md`](reference/connectors.md): Connectors: Higgsfield, fal, HeyGen, ElevenLabs, Fish Audio, Replicate and your own MCP servers

@@ -9,8 +9,8 @@ The look of a Vox explainer or an editorial collage: pieces cut out of paper wit
 - `drawing.start { ..., look: "paper" }`. Every shot's artist then gets this guide. A story started with `from` keeps its look.
 - **The cast** is a palette of 5 or 6 flat colours, then one function per object, person and map that appears more than once, each drawn round (0, 0) with its size in the comment: `// pump(g): the iron pump, 300 x 620, its handle's joint at (0, -210)`.
 - **The shot list** says for each shot: the sheet's colour, the two to four pieces, the word each one lands on, and what the marker does. Shots are 3 to 6 s. Change the sheet's colour when the subject changes, not every shot.
-- **Words on screen** come from the style on top (`paper-long`), as torn strips and big numbers: no letters in the drawing. Say in `draw` where the strip will go ("keep the top left third empty for a label"). It shows a label in about half of the shots.
-- In the edit: the `paper-long` style, not `drawn-long`.
+- **Words on screen** come from the style on top (`paper-long`; `paper-short` for a Short, 2.1.112+), as torn strips and big numbers: no letters in the drawing. Say in `draw` where the strip will go ("keep the top left third empty for a label"). It shows a label in about half of the shots.
+- In the edit: the `paper-long` style, not `drawn-long`; for a 9:16 Short `paper-short`, not `drawn-short`.
 
 ## The paper kit
 
@@ -60,6 +60,14 @@ shot((s, t, { dur, say, W, H }) => {
 - **People are paper dolls**: a clear outline from hat to shoes, a simple face (two dots, brows, a nose, a moustache), clothes that say who they are. Half figures cut at the waist by the frame's lower edge are fine. Move one thing: an arm, the head.
 - **Counts are honest**: 30 graves are 30 marks. For big numbers say in the cast what one mark stands for.
 - The camera drifts a little (zoom 1 to 1.06). A push to 1.3 is for the one shot that finds something.
+
+## Tall pages (a 9:16 Short, 1080 x 1920)
+
+- **Three bands.** Strip or calm sheet from y 150 to 420, the hero from 420 to 1420, captions from 1490 to 1660: nothing that matters lies under the captions or below them, only the sheet, ground or a piece that runs off the page.
+- **One hero, 700 to 1000 px wide**, a little out of the frame if it likes. Two things are compared **one above the other**, never side by side at half size. Three pieces are the most a tall page carries.
+- A world map doesn't fit a tall page: show the part the line is about (`span` 60 to 140), or lay a wide map tilted and let the camera or the sheet slide along it.
+- Slide pieces in from the sides and drop them from above; stack them so that a later one half covers an earlier one.
+- A new thing every 1 to 1.5 s, and the first shot has its hero down at 0 s, on a page that is odd enough to stop a thumb.
 
 ## What goes wrong on paper
 
