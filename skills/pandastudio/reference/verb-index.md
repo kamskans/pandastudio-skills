@@ -23,7 +23,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   get-brand, set-brand, capture-brand, get-project-defaults,
   set-project-defaults (projects-and-transcription.md)
 - **podcast**, live host — open-host, status, start-recording, stop-recording,
-  start-screen-share, stop-screen-share, set-camera-zoom, set-camera-flip,
+  start-screen-share, stop-screen-share, set-mic, set-camera, set-camera-zoom, set-camera-flip,
   set-camera-background, open-in-editor, found-recordings,
   add-found-recordings, missing-tracks, add-track-file (commands.md)
 - **podcast**, live streaming — live-destinations, add-destination,
@@ -121,7 +121,7 @@ Every verb, by family (`<family>.<verb>`; aliases in brackets). Arg schemas:
   attach, get, list, delete (recipes.md)
 - **memory** — save, list, forget
 - **skill** — read (the playbook, or `--skill` for one of the user's own), list, add, update, remove
-- **recording** — list-sources, start, stop, get-countdown, set-countdown
+- **recording** — list-sources, start, pause, resume, stop, get-countdown, set-countdown, get-auto-name, set-auto-name
   (recording.md)
 - **connector** — list, tools, call (connectors.md)
 - **preview** — show, seek, hide, list; **window** — editor, home, exports,

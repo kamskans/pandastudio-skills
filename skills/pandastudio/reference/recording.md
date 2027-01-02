@@ -56,6 +56,9 @@ Notes:
   `recording.start` fails with a message saying the screen video encoder
   couldn't start. There is no fallback on this path; ask the user to record
   from the PandaStudio app itself, which can switch to standard screen capture.
+- `recording.pause` / `recording.resume` pause the take: the agent's own
+  recording, else the one the user is making in the recorder (ask first). The
+  pause is left out of the video, and the cursor, clicks and keys with it.
 - `recording.stop --createProject=false` just finalizes the MP4 and returns
   `screenPath` if you want to compose `project.new --withMedia=…` yourself.
 - `recording.stop` results can carry a `warnings` array (capture-helper
@@ -113,6 +116,13 @@ Notes:
   read or change the setting (the desktop button on the recording bar). The app
   can't switch on Do Not Disturb (no public API); `recording.start` returns a
   `tip` asking the user to, so pass it on before they present.
+- **Names:** once a recording is transcribed, the AI the user connected gives it
+  a short name from what was said, in place of "Recording <date>" (with the
+  editor closed too; never a name someone typed, once per project, the files
+  keep theirs). It can land a few seconds after the transcription, so find the
+  project by id, not by name. `recording.get-auto-name` /
+  `recording.set-auto-name --enabled=false` read or change it; name one project
+  yourself with `project.rename`.
 - **Window size and Center on screen (window sources):**
   `recording.resize-window --source=window:N:0 --size=16:9` resizes the window
   before a take: a ratio (16:9, 16:10, 4:3, 1:1, 9:16, 21:9) keeps its area in
@@ -226,3 +236,12 @@ slightly into sideways moves. For a looping video or GIF add
 `--cursorLoopMs=1500` so the cursor glides back to its start. Cursor
 positions are recorded about 60 times a second (older recordings: 10), so
 curved moves keep their shape.
+
+## Control decks
+
+A user with a key deck (Cooler Master MasterHUB with HubDeck, or any deck app
+that can call an address) gets PandaStudio's keys by itself: record, pause,
+the podcast studio (mic, camera, scenes, Go live, markers) and the editor's
+shortcuts. Settings > Control deck turns it on or off and has the address to
+add by hand. There is no verb for it; don't ask for or repeat the address, it
+works like a password.
